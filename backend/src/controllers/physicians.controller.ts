@@ -3,16 +3,24 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
+// Cashiers need clinicians' names to record a transaction, but not their pay.
+const PUBLIC_FIELDS = { id: true, name: true, role: true, active: true } as const;
+const visibleFields = (req: Request) =>
+  req.auth?.role === "USER" ? PUBLIC_FIELDS : undefined;
+
 // GET /physicians
-export const getPhysicians = async (_: Request, res: Response) => {
-  const data = await prisma.physician.findMany({ orderBy: { name: "asc" } });
+export const getPhysicians = async (req: Request, res: Response) => {
+  const data = await prisma.physician.findMany({
+    select: visibleFields(req),
+    orderBy: { name: "asc" },
+  });
   res.json(data);
 };
 
 // GET /physicians/:id
 export const getPhysician = async (req: Request, res: Response) => {
   const { id } = req.params;
-  const doc = await prisma.physician.findUnique({ where: { id } });
+  const doc = await prisma.physician.findUnique({ where: { id }, select: visibleFields(req) });
   if (!doc) return res.status(404).json({ message: "Not found" });
   res.json(doc);
 };

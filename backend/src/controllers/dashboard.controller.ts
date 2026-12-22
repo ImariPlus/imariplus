@@ -11,6 +11,10 @@ export const getDashboardSnapshot = async (req: Request, res: Response) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
+    // Cashiers only see figures for the transactions they recorded themselves.
+    const isCashier = role === "USER";
+    const ownOnly = isCashier ? { createdById: req.auth!.id } : {};
+
     const now = new Date();
 
     // ===== TODAY RANGE =====
@@ -29,6 +33,7 @@ export const getDashboardSnapshot = async (req: Request, res: Response) => {
     ========================= */
     const transactionsToday = await prisma.transaction.findMany({
       where: {
+        ...ownOnly,
         createdAt: {
           gte: startOfToday,
           lte: endOfToday,
@@ -61,6 +66,7 @@ export const getDashboardSnapshot = async (req: Request, res: Response) => {
     ========================= */
     const recentTransactions = await prisma.transaction.findMany({
       where: {
+        ...ownOnly,
         createdAt: {
           gte: startOfYesterday,
         },
@@ -76,7 +82,7 @@ export const getDashboardSnapshot = async (req: Request, res: Response) => {
           },
         },
       },
-      take: 20, // safe limit
+      take: isCashier ? 5 : 20, // safe limit
     });
 
     const baseDashboard = {
@@ -84,6 +90,7 @@ export const getDashboardSnapshot = async (req: Request, res: Response) => {
         totalExpected,
         totalDiscounts,
         netEarnedToday,
+        transactionCount: transactionsToday.length,
       },
       recentTransactions,
     };
@@ -91,7 +98,7 @@ export const getDashboardSnapshot = async (req: Request, res: Response) => {
     /* =========================
        USER → STOP HERE
     ========================= */
-    if (role === "USER") {
+    if (isCashier) {
       return res.json(baseDashboard);
     }
 
@@ -109,6 +116,7 @@ export const getDashboardSnapshot = async (req: Request, res: Response) => {
     });
 
     const payrolls = await prisma.staffPayroll.findMany({
+      where: { month: now.getMonth() + 1, year: now.getFullYear() },
       include: { employee: true },
     });
 

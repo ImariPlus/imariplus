@@ -1,11 +1,13 @@
 import { Request, Response } from "express";
 import {
+  Prisma,
   PrismaClient,
   ExpenseCategory,
   TimelineType,
   TimelineAction,
   ReferenceType,
 } from "@prisma/client";
+import { syncPayrollAdvances } from "../utils/payroll.math";
 
 const prisma = new PrismaClient();
 
@@ -13,6 +15,21 @@ interface JwtAuth {
   id: string;
   role: "ADMIN" | "FINANCE" | "USER";
 }
+
+// Keeps payroll in step when an advance is added, changed or removed.
+const syncPayrollForExpense = async (
+  tx: Prisma.TransactionClient,
+  expense: { employeeId: string | null; createdAt: Date }
+) => {
+  if (!expense.employeeId) return;
+  const { createdAt } = expense;
+  await syncPayrollAdvances(
+    expense.employeeId,
+    createdAt.getMonth() + 1,
+    createdAt.getFullYear(),
+    tx
+  );
+};
 
 // GET /expenses
 export const getExpenses = async (req: Request, res: Response) => {
@@ -70,7 +87,7 @@ export const createExpense = async (
           category,
           notes,
           employeeId: category === ExpenseCategory.ADVANCE ? employeeId : null,
-          recordedBy: { connect: { id: auth.id } },
+          recordedById: auth.id,
         },
       });
 
@@ -89,6 +106,8 @@ export const createExpense = async (
           },
         },
       });
+
+      await syncPayrollForExpense(tx, expense);
 
       return expense;
     });
@@ -109,7 +128,7 @@ export const updateExpense = async (
   if (!auth) return res.status(401).json({ message: "Unauthenticated" });
 
   const { id } = req.params;
-  const { title, amount, category, notes } = req.body;
+  const { title, amount, category, notes, employeeId } = req.body;
 
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -120,9 +139,14 @@ export const updateExpense = async (
         throw new Error("INVALID_CATEGORY");
       }
 
+      // Only advances belong to an employee, and every advance must have one.
+      const isAdvance = (category ?? existing.category) === ExpenseCategory.ADVANCE;
+      const nextEmployeeId = isAdvance ? employeeId || existing.employeeId : null;
+      if (isAdvance && !nextEmployeeId) throw new Error("EMPLOYEE_REQUIRED");
+
       const updated = await tx.expense.update({
         where: { id },
-        data: { title, amount, category, notes },
+        data: { title, amount, category, notes, employeeId: nextEmployeeId },
       });
 
       await tx.timelineEntry.create({
@@ -141,6 +165,12 @@ export const updateExpense = async (
         },
       });
 
+      // The advance may have moved from one employee to another.
+      await syncPayrollForExpense(tx, updated);
+      if (existing.employeeId !== updated.employeeId) {
+        await syncPayrollForExpense(tx, existing);
+      }
+
       return updated;
     });
 
@@ -151,6 +181,9 @@ export const updateExpense = async (
     }
     if (err.message === "INVALID_CATEGORY") {
       return res.status(400).json({ message: "Invalid expense category" });
+    }
+    if (err.message === "EMPLOYEE_REQUIRED") {
+      return res.status(400).json({ message: "employeeId is required for staff advances" });
     }
     console.error(err);
     res.status(500).json({ message: "Failed to update expense" });
@@ -179,7 +212,8 @@ export const deleteExpense = async (
         },
       });
 
-      await tx.expense.delete({ where: { id } });
+      const deleted = await tx.expense.delete({ where: { id } });
+      await syncPayrollForExpense(tx, deleted);
     });
 
     res.status(204).send();

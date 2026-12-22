@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
-import { PrismaClient, PayrollStatus, ExpenseCategory } from "@prisma/client";
+import { PrismaClient, PayrollStatus } from "@prisma/client";
 import {
   calculatePayrollFigures,
-  getMonthRange,
   calculateMonthlyAdvances,
   suggestGrossPay,
+  syncPayrollAdvances,
 } from "../utils/payroll.math";
 
 const prisma = new PrismaClient();
@@ -121,9 +121,7 @@ export const updateDailySave = async (req: Request, res: Response) => {
   }
 
   try {
-    const payrollRecord = await prisma.staffPayroll.findUnique({
-      where: { employeeId_month_year: { employeeId, month, year } },
-    });
+    const payrollRecord = await syncPayrollAdvances(employeeId, month, year);
 
     if (!payrollRecord) return res.status(404).json({ message: "Payroll not found" });
 
@@ -143,26 +141,14 @@ export const updateDailySave = async (req: Request, res: Response) => {
       });
     }
 
-    const { start, end } = getMonthRange(month, year);
-    const totalAdvances = await prisma.expense.aggregate({
-      _sum: { amount: true },
-      where: {
-        category: ExpenseCategory.ADVANCE,
-        employeeId,
-        createdAt: { gte: start, lte: end },
-      },
-    });
-
-    const increment = Math.min(
-      amountSavedToday,
-      payrollRecord.netPayable - payrollRecord.savedAmount
-    );
+    // Never save more than is still owed.
+    const increment = Math.min(amountSavedToday, payrollRecord.remainingAmount);
 
     const updatedPayroll = await prisma.staffPayroll.update({
       where: { employeeId_month_year: { employeeId, month, year } },
       data: {
         savedAmount: { increment },
-        advancesTaken: totalAdvances._sum.amount ?? 0,
+        remainingAmount: { decrement: increment },
       },
     });
 
@@ -196,20 +182,21 @@ export const finalizePayroll = async (req: Request, res: Response) => {
       return res.status(400).json({ message: "Invalid status" });
     }
 
-    const payrollRecord = await prisma.staffPayroll.findUnique({
-      where: { employeeId_month_year: { employeeId, month, year } },
-    });
+    const payrollRecord = await syncPayrollAdvances(employeeId, month, year);
 
     if (!payrollRecord) return res.status(404).json({ message: "Payroll not found" });
 
-    const finalSavedAmount = Math.min(payrollRecord.savedAmount, payrollRecord.netPayable);
+    const finalSavedAmount = Math.max(
+      Math.min(payrollRecord.savedAmount, payrollRecord.netPayable),
+      0
+    );
 
     const updatedPayroll = await prisma.staffPayroll.update({
       where: { employeeId_month_year: { employeeId, month, year } },
       data: {
         status,
         savedAmount: finalSavedAmount,
-        remainingAmount: payrollRecord.netPayable - finalSavedAmount,
+        remainingAmount: Math.max(payrollRecord.netPayable - finalSavedAmount, 0),
       },
     });
 

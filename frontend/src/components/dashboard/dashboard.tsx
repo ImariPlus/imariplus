@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../../api";
 import { formatMoney } from "../../utils/format";
 import DashboardSkeleton from "./skeleton.dashboard";
@@ -16,6 +17,7 @@ interface DashboardData {
   today?: {
     totalExpected?: number;
     netEarnedToday?: number;
+    transactionCount?: number;
   };
   recentTransactions?: Transaction[];
   finance?: {
@@ -58,6 +60,8 @@ const Dashboard: React.FC = () => {
   if (error) return <div className="dashboard-container error">{error}</div>;
 
   const todayStats = data?.today ?? {};
+  // The backend only sends finance figures to Finance and Admin.
+  const isCashier = !data?.finance;
   const finance = data?.finance ?? {};
   const recent = data?.recentTransactions ?? [];
 
@@ -83,6 +87,27 @@ const Dashboard: React.FC = () => {
     <div className="dashboard-container">
       <h1>Dashboard</h1>
 
+      {isCashier ? (
+      <>
+      <div className="dashboard-grid">
+        <div className="dashboard-card">
+          <h3>You Collected Today</h3>
+          <p>{formatMoney(todayStats.netEarnedToday ?? 0)}</p>
+        </div>
+
+        <div className="dashboard-card">
+          <h3>Your Transactions Today</h3>
+          <p>{todayStats.transactionCount ?? 0}</p>
+        </div>
+      </div>
+
+      <div className="dashboard-section">
+        <Link to="/transactions" className="btn-primary" style={{ display: "inline-block", textDecoration: "none" }}>
+          New transaction
+        </Link>
+      </div>
+      </>
+      ) : (
       <div className="dashboard-grid">
         <div className="dashboard-card">
           <h3>Total Expected</h3>
@@ -118,10 +143,11 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* RECENT TRANSACTIONS */}
       <div className="dashboard-section">
-        <h2>Recent Transactions</h2>
+        <h2>{isCashier ? "Your Recent Transactions" : "Recent Transactions"}</h2>
 
         {!recent.length && <p className="muted">No recent transactions</p>}
 

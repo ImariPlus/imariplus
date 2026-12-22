@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import {
   LayoutDashboard, ArrowRightLeft, Clock, Wallet,
-  Receipt, BarChart2, Settings, LogOut
+  Receipt, BarChart2, Settings, LogOut, Users
 } from "lucide-react";
 import "../styles/sidebar.css";
 
@@ -57,6 +57,11 @@ const Sidebar: React.FC = () => {
         {(isFinance || isAdmin) && (
           <NavLink to="/payroll">
             <Wallet size={16} /> Payroll
+          </NavLink>
+        )}
+        {(isFinance || isAdmin) && (
+          <NavLink to="/employees">
+            <Users size={16} /> Employees
           </NavLink>
         )}
         {(isFinance || isAdmin) && (

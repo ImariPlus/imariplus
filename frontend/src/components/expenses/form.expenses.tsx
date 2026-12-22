@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createExpense, type ExpenseCategory } from "../../api/expenses";
+import SelectEmployee from "./select.employee";
 
 const CATEGORIES: { value: ExpenseCategory; label: string }[] = [
   { value: "SUPPLIES", label: "Supplies" },
@@ -18,6 +19,7 @@ export default function FormExpenses({ onSuccess }: Props) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState<number | "">("");
   const [category, setCategory] = useState<ExpenseCategory>("SUPPLIES");
+  const [employeeId, setEmployeeId] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -30,6 +32,10 @@ export default function FormExpenses({ onSuccess }: Props) {
       return setError("Title and amount are required.");
     }
 
+    if (category === "ADVANCE" && !employeeId) {
+      return setError("Select the employee receiving the advance.");
+    }
+
     setLoading(true);
     try {
       await createExpense({
@@ -37,20 +43,20 @@ export default function FormExpenses({ onSuccess }: Props) {
         amount: Number(amount),
         category,
         notes: notes.trim() || undefined,
+        employeeId: category === "ADVANCE" ? employeeId : undefined,
       });
 
       setTitle("");
       setAmount("");
       setCategory("SUPPLIES");
+      setEmployeeId("");
       setNotes("");
       onSuccess?.();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : (err as { response?: { data?: { message?: string } } })?.response
-              ?.data?.message || "Something went wrong.";
-      setError(msg);
+      setError(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+        ?? "Something went wrong."
+      );
     } finally {
       setLoading(false);
     }
@@ -96,6 +102,13 @@ export default function FormExpenses({ onSuccess }: Props) {
           ))}
         </select>
       </div>
+
+      {category === "ADVANCE" && (
+        <div className="form-group">
+          <label htmlFor="expense-employee">Employee</label>
+          <SelectEmployee id="expense-employee" value={employeeId} onChange={setEmployeeId} />
+        </div>
+      )}
 
       <div className="form-group">
         <label>Notes (optional)</label>

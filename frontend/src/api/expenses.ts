@@ -7,6 +7,7 @@ export interface Expense {
   category: ExpenseCategory;
   notes?: string;
   createdAt: string;
+  employee?: { id: string; name: string } | null;
   recordedBy: {
     id: string;
     name: string;
@@ -32,6 +33,7 @@ export const createExpense = async (data: {
   amount: number;
   category: ExpenseCategory;
   notes?: string;
+  employeeId?: string;
 }) => {
   const res = await api.post("/api/expenses", data);
   return res.data as Expense;
@@ -44,6 +46,7 @@ export const updateExpense = async (
     amount?: number;
     category?: ExpenseCategory;
     notes?: string;
+    employeeId?: string;
   }
 ) => {
   const res = await api.put(`/api/expenses/${id}`, data);

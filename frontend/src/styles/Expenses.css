@@ -41,7 +41,7 @@
 
 .expenses-layout {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: 320px minmax(0, 1fr);
   gap: var(--space-6);
   align-items: start;
 }
@@ -247,6 +247,7 @@
    ============================================ */
 
 .expense-list {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -440,9 +441,30 @@
    Responsive
    ============================================ */
 
+/* When the list itself is narrow, put the title on its own line so the
+   amount and the edit/delete buttons always fit. */
+@container (max-width: 520px) {
+  .expense-item {
+    flex-wrap: wrap;
+  }
+
+  .expense-item-main {
+    flex-basis: calc(100% - 10px - var(--space-3));
+  }
+
+  .expense-amount {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .editing-fields {
+    flex-basis: 100%;
+  }
+}
+
 @media (max-width: 960px) {
   .expenses-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .expenses-sidebar {

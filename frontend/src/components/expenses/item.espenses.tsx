@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { type Expense, updateExpense, deleteExpense, type ExpenseCategory } from "../../api/expenses";
+import SelectEmployee from "./select.employee";
 
 const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   SUPPLIES: "Supplies",
@@ -35,17 +36,33 @@ export default function ItemExpense({ expense, onUpdated, onDeleted, canEdit }: 
   const [amount, setAmount] = useState(expense.amount);
   const [category, setCategory] = useState<ExpenseCategory>(expense.category);
   const [notes, setNotes] = useState(expense.notes || "");
+  const [employeeId, setEmployeeId] = useState(expense.employee?.id ?? "");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
+    if (category === "ADVANCE" && !employeeId) {
+      return setError("Select the employee receiving the advance.");
+    }
     setLoading(true);
     try {
-      await updateExpense(expense.id, { title, amount, category, notes: notes || undefined });
+      await updateExpense(expense.id, {
+        title,
+        amount,
+        category,
+        notes: notes || undefined,
+        employeeId: category === "ADVANCE" ? employeeId : undefined,
+      });
       setEditing(false);
       onUpdated();
     } catch (err) {
       console.error(err);
+      setError(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+        ?? "Failed to update expense."
+      );
     } finally {
       setLoading(false);
     }
@@ -78,8 +95,10 @@ export default function ItemExpense({ expense, onUpdated, onDeleted, canEdit }: 
           <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
             {CATEGORIES.map(([val, label]) => <option key={val} value={val}>{label}</option>)}
           </select>
+          {category === "ADVANCE" && <SelectEmployee value={employeeId} onChange={setEmployeeId} />}
           <input type="text" placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
+        {error && <p className="field-error">{error}</p>}
         <div className="expense-item-actions">
           <button type="submit" className="btn-primary" disabled={loading}>{loading ? "Saving..." : "Save"}</button>
           <button type="button" className="btn-ghost" onClick={() => setEditing(false)}>Cancel</button>
@@ -94,6 +113,7 @@ export default function ItemExpense({ expense, onUpdated, onDeleted, canEdit }: 
       <div className="expense-item-main">
         <span className="expense-title">{expense.title}</span>
         <span className="expense-meta">
+          {expense.employee && <>For {expense.employee.name} · </>}
           {date} · {expense.recordedBy.name}
           {expense.notes && <> · <em>{expense.notes}</em></>}
         </span>

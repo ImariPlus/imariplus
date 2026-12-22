@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, UserRole } from "@prisma/client";
 import { Request, Response } from "express";
 import bcrypt from "bcrypt";
 
@@ -90,6 +90,47 @@ export const updateMe = async (req: Request, res: Response) => {
   } catch (err) {
     console.error("UPDATE ME ERROR:", err);
     res.status(500).json({ message: "Failed to update profile" });
+  }
+};
+
+// Admin: update another user's name, role or password
+export const updateUser = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { name, role, password } = req.body;
+
+    if (name !== undefined && (typeof name !== "string" || !name.trim())) {
+      return res.status(400).json({ message: "Name is required" });
+    }
+    if (role !== undefined && !Object.values(UserRole).includes(role)) {
+      return res.status(400).json({ message: "Invalid role" });
+    }
+    if (password !== undefined && (typeof password !== "string" || password.length < 6)) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+
+    const existing = await prisma.user.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ message: "User not found" });
+
+    // Stops an admin from locking themselves out by accident.
+    if (id === req.auth?.id && role !== undefined && role !== existing.role) {
+      return res.status(400).json({ message: "You can't change your own role" });
+    }
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        name: name?.trim(),
+        role,
+        password: password ? await bcrypt.hash(password, 10) : undefined,
+      },
+      select: { id: true, email: true, name: true, role: true },
+    });
+
+    res.json(user);
+  } catch (err) {
+    console.error("UPDATE USER ERROR:", err);
+    res.status(500).json({ message: "Failed to update user" });
   }
 };
 

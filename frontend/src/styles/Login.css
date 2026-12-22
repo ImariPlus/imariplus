@@ -4,14 +4,13 @@
   justify-content: center;
   align-items: center;
   height: 100vh;
-  /* background-color: #f8fafc; keep light background for contrast */
 }
 
 .login-form {
-  background-color: #a05555;
+  background-color: var(--color-surface);
   padding: 2.5rem 2rem;
-  border-radius: 12px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   width: 100%;
   max-width: 400px;
   box-sizing: border-box;
@@ -21,7 +20,7 @@
   text-align: center;
   margin-bottom: 1.5rem;
   font-size: 1.6rem;
-  color: #0f172a;
+  color: var(--color-text-primary);
 }
 
 .login-form .form-group {
@@ -33,43 +32,43 @@
 .login-form label {
   font-size: 0.95rem;
   margin-bottom: 0.35rem;
-  color: #0f172a;
+  color: var(--color-text-secondary);
 }
 
 .login-form input {
   padding: 0.65rem 0.8rem;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
   font-size: 1rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .login-form input:focus {
   outline: none;
-  border-color: #334155;
-  box-shadow: 0 0 0 2px rgba(51, 65, 85, 0.2);
+  border-color: var(--color-border-focus);
+  box-shadow: var(--shadow-focus);
 }
 
 .login-form button {
   width: 100%;
   padding: 0.75rem;
-  background-color: #0f172a;
+  background-color: var(--color-primary);
   color: #ffffff;
   font-size: 1rem;
   font-weight: 600;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background 0.2s ease;
   margin-top: 0.5rem;
 }
 
 .login-form button:hover {
-  background-color: #1e293b;
+  background-color: var(--color-primary-hover);
 }
 
 .login-form .error {
-  color: #0e0000;
+  color: var(--color-danger);
   font-size: 0.9rem;
   margin-bottom: 0.75rem;
   text-align: center;

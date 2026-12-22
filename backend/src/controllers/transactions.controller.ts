@@ -15,9 +15,11 @@ export const getTransactions = async (
 ) => {
   try {
     const transactions = await prisma.transaction.findMany({
+      // Cashiers only see the transactions they recorded themselves.
+      where: req.auth!.role === "USER" ? { createdById: req.auth!.id } : {},
       orderBy: { createdAt: "desc" },
       include: {
-        physician: true,
+        physician: { select: { id: true, name: true, role: true } },
         createdBy: { select: { id: true, name: true, email: true } },
       },
     });

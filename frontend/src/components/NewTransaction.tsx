@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { formatMoney } from "../utils/format";
 import "../styles/Transaction.css";
 
 /* =========================
@@ -28,6 +29,7 @@ const NewTransaction: React.FC = () => {
   const [loadingPhysicians, setLoadingPhysicians] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<TransactionFormData>({
     clientName: "",
@@ -81,6 +83,7 @@ const NewTransaction: React.FC = () => {
     >
   ) => {
     const { name, value } = e.target;
+    setSuccess(null); // they've started the next one
 
     setFormData((prev) => ({
       ...prev,
@@ -93,6 +96,7 @@ const NewTransaction: React.FC = () => {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    setSuccess(null);
 
     try {
       const token = localStorage.getItem("token");
@@ -112,6 +116,7 @@ const NewTransaction: React.FC = () => {
         throw new Error(text);
       }
 
+      setSuccess(`Saved: ${formatMoney(formData.amount - formData.discount)} from ${formData.clientName}`);
       setFormData({
         clientName: "",
         physicianId: "",
@@ -120,8 +125,6 @@ const NewTransaction: React.FC = () => {
         discount: 0,
         notes: "",
       });
-
-      console.log("Transaction saved successfully");
     } catch (err) {
       console.error("Failed to save transaction:", err);
       setError("Failed to save transaction");
@@ -223,6 +226,8 @@ const NewTransaction: React.FC = () => {
               rows={3}
             />
           </div>
+
+          {success && <p className="success" role="status">{success}</p>}
 
           <button type="submit" className="submit-btn" disabled={submitting}>
             {submitting ? "Saving..." : "Save"}

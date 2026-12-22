@@ -21,6 +21,7 @@ export interface ClinicalStaff {
   name: string;
   role: ClinicalRole;
   active: boolean;
+  employeeId?: string | null;
   createdAt: string;
 }
 

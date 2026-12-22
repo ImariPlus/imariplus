@@ -5,6 +5,7 @@ import Dashboard from "./components/dashboard/dashboard";
 import NewTransaction from "./components/NewTransaction";
 import DailyTimeline from "./components/DailyTimeline";
 import Payroll from "./components/Payroll";
+import Employees from "./components/Employees";
 import ExpenseTracker from "./components/ExpenseTracker";
 import Login from "./components/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -44,6 +45,11 @@ const App: React.FC = () => {
             <Route path="/payroll" element={
               <ProtectedRoute allowedRoles={["ADMIN", "FINANCE"]}>
                 <Payroll />
+              </ProtectedRoute>
+            } />
+            <Route path="/employees" element={
+              <ProtectedRoute allowedRoles={["ADMIN", "FINANCE"]}>
+                <Employees />
               </ProtectedRoute>
             } />
             <Route path="/expenses" element={

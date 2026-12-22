@@ -2,17 +2,16 @@ import { Router } from "express";
 import {
   getDailyTimeline,
   addTimelineEntry,
-  updateTimelineEntry,
-  deleteTimelineEntry,
 } from "../controllers/timeline.controller";
 import { authenticate } from "../middlewares/auth.middleware";
+import { allowRoles } from "../middlewares/role.middleware";
 
 const router = Router();
 router.use(authenticate);
 
 router.get("/", getDailyTimeline);
-router.post("/", addTimelineEntry);
-router.put("/:id", updateTimelineEntry);
-router.delete("/:id", deleteTimelineEntry);
+// The timeline is an audit log: notes can be added, but nothing can be
+// edited or deleted afterwards.
+router.post("/", allowRoles("ADMIN", "FINANCE"), addTimelineEntry);
 
 export default router;

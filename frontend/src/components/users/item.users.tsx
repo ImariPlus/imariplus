@@ -59,7 +59,12 @@ export default function ItemUser({ user, currentUserId, onUpdated, onDeleted }: 
       <form className="user-item user-item--editing" onSubmit={handleUpdate}>
         <div className="user-item__fields">
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
-          <select value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
+          <select
+            value={role}
+            onChange={(e) => setRole(e.target.value as UserRole)}
+            disabled={isSelf}
+            title={isSelf ? "You can't change your own role" : undefined}
+          >
             {(["USER", "FINANCE", "ADMIN"] as UserRole[]).map((r) => (
               <option key={r} value={r}>{ROLE_LABELS[r]}</option>
             ))}

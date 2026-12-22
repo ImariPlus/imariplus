@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getClinicalStaff, type ClinicalStaff, type ClinicalRole, CLINICAL_ROLE_LABELS } from "../../api/clinicalStaff";
 import ItemClinicalStaff from "./item.clinicalStaff";
 import { jwtDecode } from "jwt-decode";
+import "../../styles/ClinicalStaff.css";
 
 interface JwtPayload { id: string; role: string; }
 

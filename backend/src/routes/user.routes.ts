@@ -13,4 +13,7 @@ router.delete("/:id", authenticate, isAdmin, userController.deleteUser);
 router.get("/me", authenticate, userController.getMe);
 router.put("/me", authenticate, userController.updateMe);
 
+// admin: edit any user (must stay below /me so "me" isn't treated as an id)
+router.put("/:id", authenticate, isAdmin, userController.updateUser);
+
 export default router;

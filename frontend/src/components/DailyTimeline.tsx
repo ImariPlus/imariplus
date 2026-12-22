@@ -27,9 +27,6 @@ const DailyTimeline: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [editingNote, setEditingNote] = useState<string | null>(null);
-  const [noteText, setNoteText] = useState("");
-  const [saving, setSaving] = useState(false);
 
   // Add note form
   const [showAddNote, setShowAddNote] = useState(false);
@@ -73,35 +70,6 @@ const DailyTimeline: React.FC = () => {
       console.error(err);
       alert("Failed to add note.");
     } finally { setAddingNote(false); }
-  };
-
-  const handleSaveNote = async (entry: TimelineEntry) => {
-    if (!noteText.trim()) return;
-    setSaving(true);
-    try {
-      await api.put(`/api/timeline/${entry.id}`, {
-        type: "NOTE",
-        action: entry.action,
-        metadata: { note: noteText.trim() },
-      });
-      setEditingNote(null); setNoteText("");
-      await fetchTimeline();
-    } catch (err) {
-      console.error(err);
-      alert("Failed to update note.");
-    } finally { setSaving(false); }
-  };
-
-  const handleDeleteNote = async (id: string) => {
-    if (!confirm("Delete this note?")) return;
-    try {
-      await api.delete(`/api/timeline/${id}`);
-      setEntries((prev) => prev.filter((e) => e.id !== id));
-      if (expandedId === id) setExpandedId(null);
-    } catch (err) {
-      console.error(err);
-      alert("Failed to delete note.");
-    }
   };
 
   const getSummary = (entry: TimelineEntry) => {
@@ -152,35 +120,7 @@ const DailyTimeline: React.FC = () => {
           </>
         );
       case "NOTE":
-        if (editingNote === entry.id) {
-          return (
-            <div className="timeline-edit-fields">
-              <textarea
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-                rows={3}
-                autoFocus
-              />
-              <div className="timeline-actions">
-                <button className="btn-ghost" onClick={() => setEditingNote(null)} disabled={saving}>Cancel</button>
-                <button className="btn-primary" onClick={() => handleSaveNote(entry)} disabled={saving}>
-                  {saving ? "Saving..." : "Save"}
-                </button>
-              </div>
-            </div>
-          );
-        }
-        return (
-          <>
-            <div className="detail-row"><span>Note</span><strong>{String(m.note ?? "—")}</strong></div>
-            {canManage && (
-              <div className="timeline-actions">
-                <button className="btn-ghost" onClick={() => { setEditingNote(entry.id); setNoteText(String(m.note ?? "")); }}>Edit</button>
-                <button className="btn-danger" onClick={() => handleDeleteNote(entry.id)}>Delete</button>
-              </div>
-            )}
-          </>
-        );
+        return <div className="detail-row"><span>Note</span><strong>{String(m.note ?? "—")}</strong></div>;
       default:
         return null;
     }
@@ -193,7 +133,7 @@ const DailyTimeline: React.FC = () => {
       <div className="timeline-header">
         <div>
           <h2>Daily Timeline</h2>
-          <p>Everything that happened today.</p>
+          <p>{canManage ? "Everything that happened today." : "Your activity today."}</p>
         </div>
         <div className="timeline-header-right">
           <div className="timeline-date">{new Date().toLocaleDateString()}</div>
@@ -212,7 +152,7 @@ const DailyTimeline: React.FC = () => {
           <textarea
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
-            placeholder="Write a note about today's activities..."
+            placeholder="Write a note about today's activities. Notes can't be changed once added."
             rows={3}
             autoFocus
           />

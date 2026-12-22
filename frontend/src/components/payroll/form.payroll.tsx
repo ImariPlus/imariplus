@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   initPayroll,
   previewPayroll,
@@ -40,6 +41,8 @@ export default function FormPayroll({
   onSuccess,
 }: Props) {
   const [employees, setEmployees] = useState<Employee[]>([]);
+  // Total before filtering; null until the list has loaded.
+  const [employeeCount, setEmployeeCount] = useState<number | null>(null);
   const [employeeId, setEmployeeId] = useState("");
   const [grossPay, setGrossPay] = useState<number | "">("");
 
@@ -59,6 +62,7 @@ export default function FormPayroll({
           ? (res.data as Employee[])
           : [];
 
+        setEmployeeCount(all.length);
         setEmployees(
           all.filter(
             (employee) => !existingEmployeeIds.includes(employee.id)
@@ -176,6 +180,26 @@ export default function FormPayroll({
     }
   };
 
+  if (employeeCount === null) {
+    return (
+      <div className="payroll-add-empty">
+        <p>{error || "Loading employees..."}</p>
+      </div>
+    );
+  }
+
+  if (employeeCount === 0) {
+    return (
+      <div className="payroll-add-empty">
+        <div className="payroll-add-empty__icon">📋</div>
+        <strong>No employees yet</strong>
+        <p>
+          <Link to="/employees">Add your first employee</Link> to start payroll.
+        </p>
+      </div>
+    );
+  }
+
   // Better empty state wording
   if (employees.length === 0) {
     return (
@@ -200,7 +224,7 @@ export default function FormPayroll({
           <ul>
             <li>record salary savings,</li>
             <li>mark salaries as paid,</li>
-            <li>add newly hired employees,</li>
+            <li><Link to="/employees">add newly hired employees</Link>,</li>
             <li>or switch to another month.</li>
           </ul>
         </div>

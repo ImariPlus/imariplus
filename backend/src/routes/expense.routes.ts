@@ -13,10 +13,8 @@ const router = Router();
 // All expense routes require authentication
 router.use(authenticate);
 
-// Anyone logged in can view expenses
-router.get("/", getExpenses);
-
-// Finance + Admin can manage expenses
+// Expenses are only visible to Finance + Admin
+router.get("/", allowRoles("ADMIN", "FINANCE"), getExpenses);
 router.post("/", allowRoles("ADMIN", "FINANCE"), createExpense);
 router.put("/:id", allowRoles("ADMIN", "FINANCE"), updateExpense);
 router.delete("/:id", allowRoles("ADMIN", "FINANCE"), deleteExpense);

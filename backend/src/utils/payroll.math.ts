@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PayrollStatus, Prisma, PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -11,11 +11,12 @@ export const getMonthRange = (month: number, year: number) => {
 export const calculateMonthlyAdvances = async (
   employeeId: string,
   month: number,
-  year: number
+  year: number,
+  db: Prisma.TransactionClient = prisma
 ) => {
   const { start, end } = getMonthRange(month, year);
 
-  const result = await prisma.expense.aggregate({
+  const result = await db.expense.aggregate({
     _sum: { amount: true },
     where: {
       category: "ADVANCE",
@@ -43,7 +44,8 @@ export const calculatePayrollFigures = ({
   year: number;
 }) => {
   const netPayable = grossPay - advancesTaken;
-  const remainingAmount = netPayable - savedAmount;
+  // Savings can exceed what's owed if an advance is recorded later in the month.
+  const remainingAmount = Math.max(netPayable - savedAmount, 0);
 
   const daysInMonth = new Date(year, month, 0).getDate();
   const currentDay = today.getDate();
@@ -56,6 +58,37 @@ export const calculatePayrollFigures = ({
     remainingAmount,
     dailySaveTarget,
   };
+};
+
+/**
+ * Recalculates an employee's payroll for a month from their recorded advances.
+ * Call after anything that changes those advances. Does nothing if payroll
+ * hasn't been started, or is already settled (PAID/CLOSED).
+ */
+export const syncPayrollAdvances = async (
+  employeeId: string,
+  month: number,
+  year: number,
+  db: Prisma.TransactionClient = prisma
+) => {
+  const payroll = await db.staffPayroll.findUnique({
+    where: { employeeId_month_year: { employeeId, month, year } },
+  });
+  if (!payroll || payroll.status !== PayrollStatus.PENDING) return payroll;
+
+  const advancesTaken = await calculateMonthlyAdvances(employeeId, month, year, db);
+  const { netPayable, remainingAmount } = calculatePayrollFigures({
+    grossPay: payroll.grossPay,
+    advancesTaken,
+    savedAmount: payroll.savedAmount,
+    month,
+    year,
+  });
+
+  return db.staffPayroll.update({
+    where: { id: payroll.id },
+    data: { advancesTaken, netPayable, remainingAmount },
+  });
 };
 
 /**
