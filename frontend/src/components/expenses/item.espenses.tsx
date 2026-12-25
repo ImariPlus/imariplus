@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { type Expense, updateExpense, deleteExpense, type ExpenseCategory } from "../../api/expenses";
 import SelectEmployee from "./select.employee";
+import { askToConfirm, showMessage } from "../../utils/popup";
 
 const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   SUPPLIES: "Supplies",
@@ -69,13 +70,24 @@ export default function ItemExpense({ expense, onUpdated, onDeleted, canEdit }: 
   };
 
   const handleDelete = async () => {
-    if (!confirm("Delete this expense?")) return;
+    const confirmed = await askToConfirm({
+      title: "Delete this expense?",
+      message: `${expense.title}, ${expense.amount.toLocaleString()} RWF. This can't be undone.`,
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!confirmed) return;
     setLoading(true);
     try {
       await deleteExpense(expense.id);
       onDeleted();
     } catch (err) {
       console.error(err);
+      void showMessage({
+        title: "The expense wasn't deleted",
+        message: "Something went wrong. Please try again.",
+        danger: true,
+      });
     } finally {
       setLoading(false);
     }

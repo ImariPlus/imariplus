@@ -4,6 +4,7 @@ import {
   updateEmployee, EMPLOYEE_ROLE_LABELS, type Employee, type EmployeeRole,
 } from "../../api/employees";
 import { getClinicalStaff } from "../../api/clinicalStaff";
+import { askToConfirm } from "../../utils/popup";
 
 const ROLES = Object.entries(EMPLOYEE_ROLE_LABELS) as [EmployeeRole, string][];
 
@@ -65,11 +66,17 @@ export default function ItemEmployee({ employee, removed = false, onUpdated }: P
   };
 
   const handleSetActive = async (active: boolean) => {
-    if (!active && !confirm(
-      `Remove ${employee.name} from your employees?\n\n` +
-      "Their past pay and advances are kept, and any payroll already started can still be paid. You can restore them later." +
-      (linked ? `\n\n${linked.name} stays under Clinical Staff until you deactivate them in Settings.` : "")
-    )) return;
+    if (!active) {
+      const confirmed = await askToConfirm({
+        title: `Remove ${employee.name} from your employees?`,
+        message:
+          "Their past pay and advances are kept, and any payroll already started can still be paid. You can restore them later." +
+          (linked ? `\n\n${linked.name} stays under Clinical Staff until you deactivate them in Settings.` : ""),
+        confirmLabel: "Remove",
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
     setError(""); setLoading(true);
     try {
       await updateEmployee(employee.id, { active });

@@ -6,6 +6,7 @@ import {
   type ClinicalRole, CLINICAL_ROLE_LABELS, CLINICAL_ROLE_COLORS,
 } from "../../api/clinicalStaff";
 import PayFields from "./fields.pay";
+import { askToConfirm } from "../../utils/popup";
 
 const ROLES = Object.entries(CLINICAL_ROLE_LABELS) as unknown as [ClinicalRole, string][];
 
@@ -56,7 +57,13 @@ export default function ItemClinicalStaff({ staff, onUpdated, onDeleted, canEdit
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Remove ${staff.name}? This cannot be undone.`)) return;
+    const confirmed = await askToConfirm({
+      title: `Remove ${staff.name}?`,
+      message: "This can't be undone. If they've left but have past payments, deactivate them instead.",
+      confirmLabel: "Remove",
+      danger: true,
+    });
+    if (!confirmed) return;
     setLoading(true);
     try {
       await deleteClinicalStaff(staff.id);

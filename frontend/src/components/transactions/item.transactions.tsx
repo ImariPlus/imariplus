@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { askToConfirm } from "../../utils/popup";
 import {
   updateTransaction, deleteTransaction, PAYMENT_METHOD_LABELS,
   type PaymentMethod, type Transaction,
@@ -59,7 +60,13 @@ export default function ItemTransaction({ transaction: t, physicians, canEdit, c
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Delete ${t.clientName}'s payment of ${(t.amount - discount).toLocaleString()} RWF? This can't be undone.`)) return;
+    const confirmed = await askToConfirm({
+      title: "Delete this payment?",
+      message: `${t.clientName}, ${(t.amount - discount).toLocaleString()} RWF. This can't be undone.`,
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!confirmed) return;
     setError(""); setLoading(true);
     try {
       await deleteTransaction(t.id);

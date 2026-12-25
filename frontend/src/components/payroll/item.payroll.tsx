@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type StaffPayroll, addDailySave, finalizePayroll, initPayroll, previewPayroll } from "../../api/payroll";
+import { askToConfirm } from "../../utils/popup";
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: "var(--color-warning)",
@@ -65,10 +66,14 @@ export default function ItemPayroll({ payroll, leftToday = 0, canManage, onUpdat
       if (!suggestion) return setError("This employee isn't paid by commission.");
       const { suggestedGrossPay, revenue } = suggestion;
       if (suggestedGrossPay === payroll.grossPay) return setNotice("Commission is already up to date.");
-      if (!confirm(
-        `${payroll.employee.name} has brought in ${revenue.toLocaleString()} RWF this month, after discounts.\n\n` +
-        `Change gross pay from ${payroll.grossPay.toLocaleString()} to ${suggestedGrossPay.toLocaleString()} RWF?`
-      )) return;
+      const confirmed = await askToConfirm({
+        title: `Update ${payroll.employee.name}'s commission?`,
+        message:
+          `They've brought in ${revenue.toLocaleString()} RWF this month, after discounts.\n\n` +
+          `Gross pay will change from ${payroll.grossPay.toLocaleString()} to ${suggestedGrossPay.toLocaleString()} RWF.`,
+        confirmLabel: "Update",
+      });
+      if (!confirmed) return;
       await initPayroll({ ...period, grossPay: suggestedGrossPay });
       onUpdated();
     } catch (err: unknown) {
@@ -80,7 +85,23 @@ export default function ItemPayroll({ payroll, leftToday = 0, canManage, onUpdat
   };
 
   const handleFinalize = async (status: "PAID" | "CLOSED") => {
-    if (!confirm(`Mark ${payroll.employee.name}'s payroll as ${status}?`)) return;
+    const unsaved = payroll.remainingAmount > 0
+      ? `${payroll.remainingAmount.toLocaleString()} RWF of this salary hasn't been put aside yet.\n\n`
+      : "";
+    const confirmed = await askToConfirm(
+      status === "PAID"
+        ? {
+            title: `Mark ${payroll.employee.name} as paid?`,
+            message: `${unsaved}This locks their salary for the month, and it can't be undone here.`,
+            confirmLabel: "Mark paid",
+          }
+        : {
+            title: `Close ${payroll.employee.name}'s payroll?`,
+            message: `${unsaved}This locks their salary without marking it as paid, and it can't be undone here.`,
+            confirmLabel: "Close payroll",
+          }
+    );
+    if (!confirmed) return;
     setFinalizing(true);
     try {
       await finalizePayroll({ employeeId: payroll.employeeId, month: payroll.month, year: payroll.year, status });

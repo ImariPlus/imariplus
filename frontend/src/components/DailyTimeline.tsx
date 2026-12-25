@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../api";
+import { showMessage } from "../utils/popup";
 import { jwtDecode } from "jwt-decode";
 import "../styles/DailyTimeline.css";
 
@@ -87,7 +88,11 @@ const DailyTimeline: React.FC = () => {
       await fetchTimeline();
     } catch (err) {
       console.error(err);
-      alert("Failed to add note.");
+      void showMessage({
+        title: "Your note wasn't saved",
+        message: "Check your connection and try again. What you wrote is still there.",
+        danger: true,
+      });
     } finally { setAddingNote(false); }
   };
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { type AppUser, updateUser, deleteUser, type UserRole } from "../../api/users";
+import { askToConfirm, showMessage } from "../../utils/popup";
 
 const ROLE_LABELS: Record<UserRole, string> = {
   USER: "Receptionist",
@@ -47,10 +48,24 @@ export default function ItemUser({ user, currentUserId, onUpdated, onDeleted }: 
   };
 
   const handleDelete = async () => {
-    if (isSelf || !confirm(`Remove ${user.name}'s account?`)) return;
+    if (isSelf) return;
+    const confirmed = await askToConfirm({
+      title: `Remove ${user.name}'s account?`,
+      message: "They won't be able to log in any more. This can't be undone.",
+      confirmLabel: "Remove",
+      danger: true,
+    });
+    if (!confirmed) return;
     setLoading(true);
     try { await deleteUser(user.id); onDeleted(); }
-    catch (err) { console.error(err); }
+    catch (err) {
+      console.error(err);
+      void showMessage({
+        title: `${user.name}'s account wasn't removed`,
+        message: "This can happen when they've already recorded payments or expenses, because those stay linked to their account.",
+        danger: true,
+      });
+    }
     finally { setLoading(false); }
   };
 

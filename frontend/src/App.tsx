@@ -1,5 +1,6 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Popup from "./components/Popup";
 import Sidebar from "./components/Sidebar";
 import Dashboard from "./components/dashboard/dashboard";
 import NewTransaction from "./components/NewTransaction";
@@ -77,6 +78,7 @@ const App: React.FC = () => {
           </Routes>
         </main>
       </div>
+      <Popup />
     </BrowserRouter>
   );
 };

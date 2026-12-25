@@ -1,0 +1,98 @@
+.popup {
+  width: min(420px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  overflow-y: auto;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 50px rgba(23, 53, 47, 0.25);
+}
+
+.popup[open] {
+  animation: popup-in 0.18s ease-out;
+}
+
+.popup::backdrop {
+  background: rgba(23, 53, 47, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.popup__content {
+  padding: var(--space-6);
+}
+
+.popup__icon {
+  display: inline-flex;
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+  border-radius: var(--radius-full);
+}
+
+.popup__icon--danger {
+  color: var(--color-danger);
+  background: var(--color-danger-light);
+}
+
+.popup h3 {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.popup p {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.popup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.popup__cancel {
+  padding: 0.55rem 1.25rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.popup__cancel:hover {
+  background: var(--color-surface-hover);
+}
+
+.popup__actions button {
+  font-size: var(--font-size-base);
+}
+
+.popup__actions button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.popup .popup__confirm--danger {
+  background: var(--color-danger);
+}
+
+.popup .popup__confirm--danger:hover:not(:disabled) {
+  background: var(--color-danger-hover);
+}
+
+@keyframes popup-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup[open] { animation: none; }
+}
