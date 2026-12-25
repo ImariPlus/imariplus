@@ -5,7 +5,8 @@ import {
     updateDailySave,
     finalizePayroll,
     listPayrolls,
-    previewPayroll } from "../controllers/payroll.controller";
+    previewPayroll,
+    savingsPlan } from "../controllers/payroll.controller";
 import { authenticate } from "../middlewares/auth.middleware";
 import { allowRoles } from "../middlewares/role.middleware";
 
@@ -15,6 +16,8 @@ router.use(authenticate);
 
 // Preview a suggested gross pay for commission-based employees before confirming
 router.get("/preview", allowRoles("ADMIN", "FINANCE"), previewPayroll);
+// How much to put aside today for this month's salaries
+router.get("/savings-plan", allowRoles("ADMIN", "FINANCE"), savingsPlan);
 // Only Admin and Finance can initialize payroll
 router.post("/init", allowRoles("ADMIN", "FINANCE"), initPayroll);
 // Admin & Finance can update daily saved amount

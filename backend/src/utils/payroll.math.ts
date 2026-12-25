@@ -8,6 +8,18 @@ export const getMonthRange = (month: number, year: number) => {
   return { start, end };
 };
 
+/**
+ * Days left to save for a month's salaries, counting today. Later months count
+ * every day; a month that is over leaves just today.
+ */
+export const daysLeftToSave = (month: number, year: number, today = new Date()) => {
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const monthsAhead = (year - today.getFullYear()) * 12 + (month - 1 - today.getMonth());
+  if (monthsAhead > 0) return daysInMonth;
+  if (monthsAhead < 0) return 1;
+  return daysInMonth - today.getDate() + 1;
+};
+
 export const calculateMonthlyAdvances = async (
   employeeId: string,
   month: number,
@@ -47,11 +59,7 @@ export const calculatePayrollFigures = ({
   // Savings can exceed what's owed if an advance is recorded later in the month.
   const remainingAmount = Math.max(netPayable - savedAmount, 0);
 
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const currentDay = today.getDate();
-  const remainingDays = Math.max(daysInMonth - currentDay, 1);
-
-  const dailySaveTarget = remainingAmount / remainingDays;
+  const dailySaveTarget = Math.ceil(remainingAmount / daysLeftToSave(month, year, today));
 
   return {
     netPayable,

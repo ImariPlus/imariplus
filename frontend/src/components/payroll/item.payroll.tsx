@@ -9,11 +9,12 @@ const STATUS_COLORS: Record<string, string> = {
 
 interface Props {
   payroll: StaffPayroll;
+  leftToday?: number; // still to put aside today; only for this month
   canManage: boolean;
   onUpdated: () => void;
 }
 
-export default function ItemPayroll({ payroll, canManage, onUpdated }: Props) {
+export default function ItemPayroll({ payroll, leftToday = 0, canManage, onUpdated }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [saveAmount, setSaveAmount] = useState<number | "">("");
   const [saving, setSaving] = useState(false);
@@ -135,6 +136,12 @@ export default function ItemPayroll({ payroll, canManage, onUpdated }: Props) {
             <span>Saved: <strong>{payroll.savedAmount.toLocaleString()} RWF</strong></span>
             <span>·</span>
             <span>Remaining: <strong>{payroll.remainingAmount.toLocaleString()} RWF</strong></span>
+            {leftToday > 0 && (
+              <>
+                <span>·</span>
+                <span>Today: <strong>{leftToday.toLocaleString()} RWF</strong></span>
+              </>
+            )}
           </div>
         </div>
 
@@ -185,6 +192,11 @@ export default function ItemPayroll({ payroll, canManage, onUpdated }: Props) {
                   {saving ? "Saving..." : "Save"}
                 </button>
               </div>
+              {leftToday > 0 && saveAmount !== leftToday && (
+                <button className="btn-ghost" style={{ alignSelf: "flex-start" }} onClick={() => setSaveAmount(leftToday)}>
+                  Use today's amount ({leftToday.toLocaleString()} RWF)
+                </button>
+              )}
               <div className="payroll-finalize-row">
                 {payType !== "FIXED" && (
                   <button className="btn-ghost" onClick={handleUpdateCommission} disabled={updating}>

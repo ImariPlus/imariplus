@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../api";
 import { formatMoney } from "../../utils/format";
+import type { SavingsPlan } from "../../api/payroll";
+import SavingsToday from "../payroll/savings.today";
 import DashboardSkeleton from "./skeleton.dashboard";
 import "../../styles/Dashboard.css";
 
@@ -23,8 +25,9 @@ interface DashboardData {
   finance?: {
     expensesToday?: number;
     totalRemainingPayroll?: number;
+    savings?: SavingsPlan;
     payrolls?: {
-      grossPay: number;
+      netPayable: number;
       savedAmount: number;
       remainingAmount: number;
     }[];
@@ -67,9 +70,10 @@ const Dashboard: React.FC = () => {
 
   // Payroll progress
   const payrolls = finance.payrolls ?? [];
-  const totalGross = payrolls.reduce((sum, p) => sum + p.grossPay, 0);
+  // Advances were already paid out, so progress is measured on what's left to pay.
+  const totalPayable = payrolls.reduce((sum, p) => sum + Math.max(p.netPayable, 0), 0);
   const totalSaved = payrolls.reduce((sum, p) => sum + p.savedAmount, 0);
-  const pct = totalGross > 0 ? Math.round((totalSaved / totalGross) * 100) : 0;
+  const pct = totalPayable > 0 ? Math.min(Math.round((totalSaved / totalPayable) * 100), 100) : 0;
 
   // Grouping
   const startOfToday = new Date();
@@ -108,6 +112,9 @@ const Dashboard: React.FC = () => {
       </div>
       </>
       ) : (
+      <>
+      {finance.savings && <SavingsToday plan={finance.savings} />}
+
       <div className="dashboard-grid">
         <div className="dashboard-card">
           <h3>Total Expected</h3>
@@ -143,6 +150,7 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
       </div>
+      </>
       )}
 
       {/* RECENT TRANSACTIONS */}

@@ -46,6 +46,24 @@ export interface StaffPayroll {
   updatedAt: string;
 }
 
+export interface SavingsPlan {
+  daysLeft: number; // counting today
+  target: number;
+  savedToday: number;
+  leftToday: number;
+  stillNeeded: number;
+  startedCount: number;
+  withoutPayroll: number;
+  receivedToday: number;
+  averageLeftPerDay: number | null; // after expenses; null on the 1st
+  byPayroll: Record<string, { target: number; savedToday: number; leftToday: number }>;
+}
+
+export const getSavingsPlan = async () => {
+  const res = await api.get("/api/payroll/savings-plan");
+  return res.data as SavingsPlan;
+};
+
 export interface PayrollPreview {
   employeeId: string;
   payType: PayType;

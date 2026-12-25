@@ -99,6 +99,9 @@ const DailyTimeline: React.FC = () => {
       case "EXPENSE":
         return <>Expense recorded{m.title && <>: <strong>{String(m.title)}</strong></>}{typeof m.amount === "number" && <> — <strong>{Number(m.amount).toLocaleString()} RWF</strong></>}</>;
       case "PAYROLL":
+        if (typeof m.savedAmount === "number") {
+          return <>Put aside <strong>{m.savedAmount.toLocaleString()} RWF</strong> for <strong>{String(m.employeeName ?? "—")}</strong>'s salary</>;
+        }
         return <>Payroll activity{m.employeeName && <> for <strong>{String(m.employeeName)}</strong></>}</>;
       case "NOTE":
         return <>{m.note ? String(m.note) : "Note added"}</>;

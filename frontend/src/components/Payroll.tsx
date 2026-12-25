@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, type ComponentType } from "react";
 import { jwtDecode } from "jwt-decode";
-import { getPayrolls, type StaffPayroll } from "../api/payroll";
+import { getPayrolls, getSavingsPlan, type SavingsPlan, type StaffPayroll } from "../api/payroll";
+import SavingsToday from "./payroll/savings.today";
 import ItemPayroll from "./payroll/item.payroll";
 import FormPayroll from "./payroll/form.payroll";
 import "../styles/Payroll.css";
@@ -17,6 +18,7 @@ export default function Payroll() {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [payrolls, setPayrolls] = useState<StaffPayroll[]>([]);
+  const [plan, setPlan] = useState<SavingsPlan | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
@@ -42,6 +44,17 @@ export default function Payroll() {
     fetchPayrolls();
     return () => { mounted = false; };
   }, [month, year, refreshTrigger]);
+
+  useEffect(() => {
+    let mounted = true;
+    getSavingsPlan()
+      .then((data) => { if (mounted) setPlan(data); })
+      .catch((err) => console.error(err));
+    return () => { mounted = false; };
+  }, [refreshTrigger]);
+
+  // The daily target is only about the current month.
+  const isThisMonth = month === now.getMonth() + 1 && year === now.getFullYear();
 
   const onUpdated = () => setRefreshTrigger((p) => p + 1);
 
@@ -81,6 +94,8 @@ export default function Payroll() {
           </select>
         </div>
       </div>
+
+      {isThisMonth && plan && <SavingsToday plan={plan} />}
 
       {/* Summary cards */}
       <div className="payroll-summary">
@@ -139,6 +154,7 @@ export default function Payroll() {
                 <ItemPayroll
                   key={p.id}
                   payroll={p}
+                  leftToday={plan?.byPayroll[p.id]?.leftToday}
                   canManage={canManage}
                   onUpdated={onUpdated}
                 />

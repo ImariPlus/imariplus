@@ -1,0 +1,66 @@
+.savings-today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-warning);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.savings-today--done {
+  border-left-color: var(--color-success);
+}
+
+.savings-today h3 {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.savings-today__amount {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.savings-today--done .savings-today__amount {
+  color: var(--color-success);
+}
+
+.savings-today__track {
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+.savings-today__fill {
+  height: 100%;
+  background: var(--color-success);
+  transition: width 0.4s ease;
+}
+
+.savings-today__text,
+.savings-today__note {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.savings-today__warning {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  background: var(--color-warning-light);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+}
+
+.savings-today__link {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+  text-decoration: none;
+}

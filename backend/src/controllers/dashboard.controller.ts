@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { PrismaClient, PayrollStatus } from "@prisma/client";
+import { getSavingsPlan } from "../services/savings.service";
 
 const prisma = new PrismaClient();
 
@@ -148,6 +149,7 @@ export const getDashboardSnapshot = async (req: Request, res: Response) => {
         totalRemainingPayroll,
         payrollCount: payrolls.length,
         payrolls: payrollsWithExtras,
+        savings: await getSavingsPlan(now),
       },
     });
   } catch (err) {
