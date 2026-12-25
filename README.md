@@ -8,37 +8,37 @@ The system aims to simplify financial workflows by providing tools for transacti
 
 ### Current Features
 
-- User authentication and authorization
-- Role-based access control
-- Transaction recording and management
-- Physician management
-- Expense tracking
-- Payroll management
-- Daily activity timeline
-- Financial dashboard and reporting
-- Monthly payroll resets
-- Multilingual support (i18n)
+- Login with role-based access (cashier, finance, admin)
+- Transactions: record, search, correct and delete, with discounts
+- Expenses and staff advances
+- Employees: add, edit, remove and restore, with their pay history kept
+- Clinical staff with fixed, commission, or base plus commission pay
+- Payroll with advances, daily savings and commission suggestions
+- Daily timeline that records payments, expenses and corrections, and can't be edited
+- Monthly reports, with optional AI insights
+- Automatic payroll carry-over on the 1st of each month (the backend must be running at midnight)
 
 ### Planned Features
 
-- Employee management
-- Savings tracking
+- Screens in more than one language (translation files exist, but no screen uses them yet)
 - Advanced analytics and reporting
 - Multi-clinic support
 - Notifications and alerts
 - Inventory management
-- Audit logs
 
 ---
 
-## System Users
+## Who Can Do What
 
-The platform currently supports different types of users, including:
-
-- **Administrators** – manage users and oversee system operations.
-- **Finance Officers** – manage expenses, payroll, and financial reports.
-- **Receptionists/Cashiers** – record patient transactions.
-- **Managers** – monitor clinic performance and approve activities.
+| | Cashier (`USER`) | Finance (`FINANCE`) | Admin (`ADMIN`) |
+|---|---|---|---|
+| Record transactions | Yes | Yes | Yes |
+| See transactions and timeline | Own only | All | All |
+| Correct transactions | No | Yes | Yes |
+| Delete transactions | No | No | Yes |
+| Add timeline notes | No | Yes | Yes |
+| Expenses, employees, payroll, reports | No | Yes | Yes |
+| Clinical staff, their pay, and user accounts | No | No | Yes |
 
 ---
 
@@ -51,7 +51,8 @@ The platform currently supports different types of users, including:
 - **Vite**
 - **Axios**
 - **React Router**
-- **i18next** (internationalization)
+- **Recharts** (report charts)
+- **i18next** (set up for translations)
 
 ### Backend
 
@@ -68,32 +69,32 @@ The platform currently supports different types of users, including:
 ### Other Tools
 
 - **JWT Authentication**
-- **Cookie-based Authentication**
 - **Node Cron** (scheduled tasks)
-- **GitHub Codespaces**
+- **Gemini API** (optional AI insights)
 
 ---
 
 ## Project Structure
 
 ```text
+package.json        translation packages used by the frontend
+
 frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   ├── api/
-│   ├── hooks/
-│   ├── styles/
-│   └── i18n/
+├── public/locales/ translation files
+└── src/
+    ├── api/        calls to the backend
+    ├── components/ pages and their parts
+    ├── styles/
+    └── utils/
 
 backend/
-├── src/
-│   ├── routes/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── services/
-│   ├── utils/
-│   └── prisma/
+├── prisma/         database, schema, migrations and seed
+└── src/
+    ├── routes/     URLs and who can use them
+    ├── controllers/
+    ├── middlewares/
+    ├── services/   report calculations
+    └── utils/      payroll calculations
 ```
 
 ---
@@ -104,7 +105,7 @@ backend/
 
 Make sure you have installed:
 
-- Node.js (v18+ recommended)
+- Node.js 22.12 or newer
 - npm
 - Git
 
@@ -112,69 +113,115 @@ Make sure you have installed:
 
 ## Installation
 
-### Clone the repository
+### 1. Get the code and install packages
+
+There are three installs. The one in the main folder is easy to miss, but the frontend won't start without it.
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/ImariPlus/imariplus.git
 cd imariplus
-```
+npm ci
 
-### Backend Setup
-
-```bash
 cd backend
-npm install
+npm ci
+
+cd ../frontend
+npm ci
 ```
 
-Create a `.env` file:
+### 2. Add your settings
+
+These files are ignored by git, so every new copy of the project needs its own.
+
+Create `backend/.env`:
 
 ```env
 DATABASE_URL="file:./dev.db"
-JWT_SECRET="your_secret_key"
+JWT_SECRET="a-long-random-value"
 FRONTEND_URL="http://localhost:5173"
 PORT=4000
+ADMIN_PASSWORD="the-password-you-want-for-the-admin"
 ```
 
-Generate Prisma Client:
+To make a random `JWT_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Create `frontend/.env`:
+
+```env
+VITE_API_URL=http://localhost:4000
+```
+
+### 3. Set up the database
+
+In the `backend` folder:
 
 ```bash
 npx prisma generate
+npx prisma migrate deploy
 ```
 
-Run migrations:
+Then create the admin account and some sample data:
 
 ```bash
-npx prisma migrate dev
+npx prisma db seed
 ```
 
-Start the backend server:
+> **Careful:** seeding deletes every transaction and expense in the database first. It also resets the admin password to `ADMIN_PASSWORD`. Only run it on a new copy, never on real data.
+
+### 4. Start the app
+
+Use two terminals and leave both running.
 
 ```bash
+cd backend
 npm run dev
 ```
-
----
-
-### Frontend Setup
 
 ```bash
 cd frontend
-npm install
 npm run dev
 ```
 
+Open http://localhost:5173 and log in as `admin@imari.com` with your `ADMIN_PASSWORD`. You can add finance and cashier accounts in **Settings → System Users**.
+
 ---
 
-## Environment Variables
+## Settings Reference
 
-### Backend
+| File | Name | What it's for |
+|---|---|---|
+| `backend/.env` | `DATABASE_URL` | Where the database is. `file:./dev.db` means `backend/prisma/dev.db` |
+| `backend/.env` | `JWT_SECRET` | Signs logins. Changing it logs everyone out |
+| `backend/.env` | `FRONTEND_URL` | The address the app is opened from. It must match exactly |
+| `backend/.env` | `PORT` | Backend port, 4000 if left out |
+| `backend/.env` | `ADMIN_PASSWORD` | Only used when seeding |
+| `backend/.env` | `GEMINI_API_KEY` | Optional. Needed for AI insights, which send that month's report figures, including clinicians' names, to Google |
+| `frontend/.env` | `VITE_API_URL` | The backend's address |
 
-| Variable | Description |
-|-----------|------------|
-| DATABASE_URL | Database connection string |
-| JWT_SECRET | Secret used to sign JWT tokens |
-| FRONTEND_URL | Frontend application URL |
-| PORT | Backend server port |
+Restart both terminals after changing these.
+
+---
+
+## If Something Goes Wrong
+
+- **Can't log in, or nothing loads:** check that the backend is running and that `backend/.env` isn't empty. `FRONTEND_URL` must match the address in your browser.
+- **"Failed to resolve import i18next":** run `npm ci` in the main folder.
+- **"AI insights are not configured":** add `GEMINI_API_KEY` to `backend/.env`.
+- **`backend/prisma/dev.db` always shows as changed in git:** that's your local data. Avoid `git add .`, so it isn't committed by accident.
+
+---
+
+## How the Money Is Calculated
+
+- **Net revenue** is the full price minus discounts.
+- **Net position** is net revenue, minus expenses, minus payroll after advances. Advances are already counted as expenses, so they aren't taken off twice.
+- **Commission** is a percentage of what a clinician brought in that month, after discounts. The employee must be linked to the clinician on the Employees page.
+- Commission doesn't update by itself once payroll has started. Use **Update commission** before marking someone paid.
+- If someone is on payroll, don't also record their salary as an expense, or it will be counted twice.
 
 ---
 
@@ -200,9 +247,18 @@ npm run dev
 
 - `/api/expenses`
 
+### Employees
+
+- `/api/employees`
+
 ### Payroll
 
 - `/api/payroll`
+
+### Reports
+
+- `/api/reports`
+- `/api/insights`
 
 ### Dashboard
 
