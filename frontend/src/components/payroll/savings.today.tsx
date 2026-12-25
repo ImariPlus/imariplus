@@ -1,11 +1,67 @@
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import type { SavingsPlan } from "../../api/payroll";
+import { saveForEveryone, type SavingsPlan } from "../../api/payroll";
+import { askToConfirm } from "../../utils/popup";
 import "../../styles/Savings.css";
 
 const rwf = (n: number) => `${Math.round(n).toLocaleString()} RWF`;
 
+interface Props {
+  plan: SavingsPlan;
+  onSaved: () => void;
+}
+
+function SaveForEveryone({ plan, onSaved }: Props) {
+  const { leftToday, stillNeeded, startedCount } = plan;
+  const [amount, setAmount] = useState<number | "">(leftToday || "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const people = startedCount === 1 ? "1 salary" : `${startedCount} salaries`;
+    const confirmed = await askToConfirm({
+      title: `Put aside ${rwf(Number(amount))}?`,
+      message: `It will be shared across ${people}. Check the amount, because this can't be undone here.`,
+      confirmLabel: "Save",
+    });
+    if (!confirmed) return;
+    setError(""); setSaving(true);
+    try {
+      await saveForEveryone(Number(amount));
+      onSaved();
+    } catch (err: unknown) {
+      setError(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+        ?? "Failed to record savings."
+      );
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="savings-today__form" onSubmit={handleSubmit}>
+      <input
+        type="number"
+        aria-label="Amount to put aside for everyone (RWF)"
+        placeholder={leftToday > 0 ? "Amount (RWF)" : "Save extra (optional)"}
+        min={1}
+        max={Math.ceil(stillNeeded)}
+        step={1}
+        required
+        value={amount}
+        onChange={(e) => setAmount(e.target.value === "" ? "" : Number(e.target.value))}
+      />
+      <button type="submit" className="btn-primary" disabled={saving || !amount}>
+        {saving ? "Saving..." : "Save for everyone"}
+      </button>
+      {error && <p className="field-error">{error}</p>}
+    </form>
+  );
+}
+
 // The heart of Imari+: how much to put aside today so salaries are paid on time.
-export default function SavingsToday({ plan }: { plan: SavingsPlan }) {
+export default function SavingsToday({ plan, onSaved }: Props) {
   const onPayrollPage = useLocation().pathname === "/payroll";
   const { daysLeft, target, savedToday, leftToday, stillNeeded, averageLeftPerDay } = plan;
 
@@ -41,7 +97,7 @@ export default function SavingsToday({ plan }: { plan: SavingsPlan }) {
     <section className={`savings-today ${done ? "savings-today--done" : ""}`}>
       <h3>Put aside for salaries today</h3>
       <p className="savings-today__amount">
-        {covered ? "All salaries are covered" : done ? "Done for today" : rwf(leftToday)}
+        {covered ? (plan.withoutPayroll > 0 ? "Covered so far" : "All salaries are covered") : done ? "Done for today" : rwf(leftToday)}
       </p>
 
       {!covered && (
@@ -70,9 +126,10 @@ export default function SavingsToday({ plan }: { plan: SavingsPlan }) {
 
       {missing}
 
-      {!onPayrollPage && !covered && (
-        <Link to="/payroll" className="btn-primary savings-today__link">{done ? "See payroll" : "Record savings"}</Link>
-      )}
+      {/* The key starts the form afresh with the new amount after each save. */}
+      {!covered && <SaveForEveryone key={stillNeeded} plan={plan} onSaved={onSaved} />}
+
+      {!onPayrollPage && <Link to="/payroll" className="savings-today__link">See each person's savings</Link>}
     </section>
   );
 }

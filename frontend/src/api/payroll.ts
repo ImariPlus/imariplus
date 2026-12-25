@@ -64,6 +64,11 @@ export const getSavingsPlan = async () => {
   return res.data as SavingsPlan;
 };
 
+export const saveForEveryone = async (amount: number) => {
+  const res = await api.post("/api/payroll/save-for-everyone", { amount });
+  return res.data as { saved: number; employees: number };
+};
+
 export interface PayrollPreview {
   employeeId: string;
   payType: PayType;

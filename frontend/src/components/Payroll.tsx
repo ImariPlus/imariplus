@@ -95,7 +95,7 @@ export default function Payroll() {
         </div>
       </div>
 
-      {isThisMonth && plan && <SavingsToday plan={plan} />}
+      {isThisMonth && plan && <SavingsToday plan={plan} onSaved={onUpdated} />}
 
       {/* Summary cards */}
       <div className="payroll-summary">

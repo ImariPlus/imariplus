@@ -53,6 +53,8 @@ I hadn't committed anything since August, and I didn't remember much of the proj
 
 **How it works:** what's still owed at the start of the day, divided by the days left in the month, counting today. Saving during the day counts towards the target.
 
+**Saving for everyone:** one amount is shared across all unpaid salaries, in proportion to what each person needs today. If there is only part of the money, everyone still gets a share.
+
 **Its limit:** saving only fixes a timing problem. If the clinic doesn't have enough left after expenses, the app warns that salaries may fall short.
 
 **Help I had:** Claude wrote the code.
@@ -142,7 +144,6 @@ These dates come from my commits. The reasons have to come from me.
 
 ## Ideas and open questions
 
-- Save for everyone in one click, instead of one employee at a time
 - Track insurance money: what each company owes, since when, and when it pays. The app only has cash, mobile money and bank payments today
 - How many days late do clinics really pay their staff, and how late does insurance pay them? ✏️
 - Take the test database out of GitHub before any real data goes in

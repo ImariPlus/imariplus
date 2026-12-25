@@ -59,8 +59,23 @@
   border-radius: var(--radius-sm);
 }
 
+.savings-today__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.savings-today__form input {
+  flex: 0 1 220px;
+}
+
+.savings-today__form .field-error {
+  flex-basis: 100%;
+}
+
 .savings-today__link {
   align-self: flex-start;
-  margin-top: var(--space-2);
-  text-decoration: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-primary);
 }

@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { PrismaClient, PayrollStatus, ReferenceType, TimelineAction, TimelineType } from "@prisma/client";
-import { getSavingsPlan } from "../services/savings.service";
+import { PrismaClient, PayrollStatus } from "@prisma/client";
+import { getSavingsPlan, recordSaving, saveForEveryone } from "../services/savings.service";
 import {
   calculatePayrollFigures,
   calculateMonthlyAdvances,
@@ -61,6 +61,27 @@ export const savingsPlan = async (_req: Request, res: Response) => {
   } catch (err) {
     console.error("Savings plan error:", err);
     res.status(500).json({ message: "Failed to work out the savings plan" });
+  }
+};
+
+/**
+ * POST /api/payroll/save-for-everyone
+ * Splits one amount across this month's unpaid salaries.
+ */
+export const saveAll = async (req: Request, res: Response) => {
+  const { amount } = req.body;
+  if (!Number.isInteger(amount) || amount <= 0) {
+    return res.status(400).json({ message: "Enter a whole amount more than 0" });
+  }
+  try {
+    const result = await saveForEveryone(amount, req.auth!.id);
+    if (result.saved === 0) {
+      return res.status(400).json({ message: "There are no salaries left to save for" });
+    }
+    res.json(result);
+  } catch (err) {
+    console.error("Save for everyone error:", err);
+    res.status(500).json({ message: "Failed to record savings" });
   }
 };
 
@@ -178,34 +199,9 @@ export const updateDailySave = async (req: Request, res: Response) => {
       return res.status(400).json({ message: "This salary is already fully saved" });
     }
 
-    // The timeline entry records who saved what, and is how today's savings
-    // are counted towards the daily target.
-    const updatedPayroll = await prisma.$transaction(async (tx) => {
-      const updated = await tx.staffPayroll.update({
-        where: { employeeId_month_year: { employeeId, month, year } },
-        data: {
-          savedAmount: { increment },
-          remainingAmount: { decrement: increment },
-        },
-        include: { employee: { select: { name: true } } },
-      });
-      await tx.timelineEntry.create({
-        data: {
-          type: TimelineType.PAYROLL,
-          action: TimelineAction.UPDATED,
-          performedById: req.auth!.id,
-          referenceId: updated.id,
-          referenceType: ReferenceType.PAYROLL,
-          metadata: {
-            employeeName: updated.employee.name,
-            month: `${month}/${year}`,
-            savedAmount: increment,
-            netPayable: updated.netPayable,
-          },
-        },
-      });
-      return updated;
-    });
+    const updatedPayroll = await prisma.$transaction((tx) =>
+      recordSaving(tx, payrollRecord.id, increment, req.auth!.id)
+    );
 
     const dailyFigures = calculatePayrollFigures({
       grossPay: updatedPayroll.grossPay,

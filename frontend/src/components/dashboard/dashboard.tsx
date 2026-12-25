@@ -42,6 +42,7 @@ const Dashboard: React.FC = () => {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -57,7 +58,7 @@ const Dashboard: React.FC = () => {
     };
 
     fetchDashboard();
-  }, []);
+  }, [refreshTrigger]);
 
   if (loading) return <DashboardSkeleton />;
   if (error) return <div className="dashboard-container error">{error}</div>;
@@ -113,7 +114,7 @@ const Dashboard: React.FC = () => {
       </>
       ) : (
       <>
-      {finance.savings && <SavingsToday plan={finance.savings} />}
+      {finance.savings && <SavingsToday plan={finance.savings} onSaved={() => setRefreshTrigger((p) => p + 1)} />}
 
       <div className="dashboard-grid">
         <div className="dashboard-card">

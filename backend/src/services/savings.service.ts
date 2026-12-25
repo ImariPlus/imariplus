@@ -1,7 +1,62 @@
-import { PayrollStatus, PrismaClient, TimelineType } from "@prisma/client";
+import {
+  PayrollStatus, Prisma, PrismaClient, ReferenceType, TimelineAction, TimelineType,
+} from "@prisma/client";
 import { daysLeftToSave, getMonthRange } from "../utils/payroll.math";
 
 const prisma = new PrismaClient();
+
+/**
+ * Records money put aside for one salary. The timeline entry says who saved
+ * what, and is how today's savings are counted towards the daily target.
+ */
+export const recordSaving = async (
+  tx: Prisma.TransactionClient,
+  payrollId: string,
+  amount: number,
+  userId: string
+) => {
+  const updated = await tx.staffPayroll.update({
+    where: { id: payrollId },
+    data: {
+      savedAmount: { increment: amount },
+      remainingAmount: { decrement: amount },
+    },
+    include: { employee: { select: { name: true } } },
+  });
+  await tx.timelineEntry.create({
+    data: {
+      type: TimelineType.PAYROLL,
+      action: TimelineAction.UPDATED,
+      performedById: userId,
+      referenceId: updated.id,
+      referenceType: ReferenceType.PAYROLL,
+      metadata: {
+        employeeName: updated.employee.name,
+        month: `${updated.month}/${updated.year}`,
+        savedAmount: amount,
+        netPayable: updated.netPayable,
+      },
+    },
+  });
+  return updated;
+};
+
+/**
+ * Splits an amount in proportion to what each one needs, in whole francs,
+ * without giving anyone more than they need.
+ */
+export const splitByNeed = (amount: number, needs: number[]) => {
+  const total = needs.reduce((s, n) => s + n, 0);
+  if (amount >= total) return [...needs];
+  const shares = needs.map((n) => Math.floor((amount * n) / total));
+  let left = Math.round(amount - shares.reduce((s, n) => s + n, 0));
+  for (let i = 0; left > 0 && i < shares.length; i++) {
+    const extra = Math.min(left, 1, needs[i] - shares[i]);
+    shares[i] += extra;
+    left -= extra;
+  }
+  return shares;
+};
 
 interface DayTarget {
   target: number;
@@ -86,4 +141,36 @@ export const getSavingsPlan = async (today = new Date()) => {
     averageLeftPerDay,
     byPayroll,
   };
+};
+
+/**
+ * Puts one amount aside across all of this month's unpaid salaries. It covers
+ * today's targets first, then anything extra goes towards what is still owed.
+ */
+export const saveForEveryone = async (amount: number, userId: string) => {
+  const today = new Date();
+  const { byPayroll } = await getSavingsPlan(today);
+
+  return prisma.$transaction(async (tx) => {
+    const payrolls = await tx.staffPayroll.findMany({
+      where: { id: { in: Object.keys(byPayroll) }, status: PayrollStatus.PENDING, remainingAmount: { gt: 0 } },
+      orderBy: { createdAt: "asc" },
+    });
+
+    const forToday = payrolls.map((p) => Math.min(byPayroll[p.id].leftToday, p.remainingAmount));
+    const first = splitByNeed(amount, forToday);
+    const extra = Math.max(amount - forToday.reduce((s, n) => s + n, 0), 0);
+    const second = splitByNeed(extra, payrolls.map((p, i) => p.remainingAmount - first[i]));
+
+    let saved = 0;
+    let employees = 0;
+    for (const [i, p] of payrolls.entries()) {
+      const share = first[i] + second[i];
+      if (share <= 0) continue;
+      await recordSaving(tx, p.id, share, userId);
+      saved += share;
+      employees += 1;
+    }
+    return { saved, employees };
+  });
 };
