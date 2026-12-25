@@ -65,6 +65,19 @@ export const initPayroll = async (req: Request, res: Response) => {
       where: { employeeId_month_year: { employeeId, month, year } },
     });
 
+    if (payroll && payroll.status !== PayrollStatus.PENDING) {
+      return res.status(400).json({ message: `Payroll already settled (${payroll.status})` });
+    }
+
+    // Someone who left can still have a started payroll settled, but not a new one.
+    if (!payroll) {
+      const employee = await prisma.employee.findUnique({ where: { id: employeeId } });
+      if (!employee) return res.status(404).json({ message: "Employee not found" });
+      if (!employee.active) {
+        return res.status(400).json({ message: `${employee.name} has been removed. Restore them to start payroll.` });
+      }
+    }
+
     const advancesTaken = await calculateMonthlyAdvances(employeeId, month, year);
     const savedAmountValue = payroll?.savedAmount ?? 0;
 

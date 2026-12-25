@@ -18,6 +18,8 @@ export interface ReportData {
   payroll: {
     total: number;
     count: number;
+    advances: number;
+    afterAdvances: number;
   };
   netPosition: number;
 }

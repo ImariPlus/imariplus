@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type StaffPayroll, addDailySave, finalizePayroll } from "../../api/payroll";
+import { type StaffPayroll, addDailySave, finalizePayroll, initPayroll, previewPayroll } from "../../api/payroll";
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: "var(--color-warning)",
@@ -18,7 +18,9 @@ export default function ItemPayroll({ payroll, canManage, onUpdated }: Props) {
   const [saveAmount, setSaveAmount] = useState<number | "">("");
   const [saving, setSaving] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const pct = payroll.netPayable > 0
     ? Math.min(Math.round((payroll.savedAmount / payroll.netPayable) * 100), 100)
@@ -48,6 +50,32 @@ export default function ItemPayroll({ payroll, canManage, onUpdated }: Props) {
         ?? "Failed to save amount."
       );
     } finally { setSaving(false); }
+  };
+
+  const payType = payroll.employee.physician?.payType ?? "FIXED";
+
+  // Commission is worked out when payroll starts, so bring it up to date with
+  // what the clinician has brought in since.
+  const handleUpdateCommission = async () => {
+    setError(""); setNotice(""); setUpdating(true);
+    const period = { employeeId: payroll.employeeId, month: payroll.month, year: payroll.year };
+    try {
+      const { suggestion } = await previewPayroll(period);
+      if (!suggestion) return setError("This employee isn't paid by commission.");
+      const { suggestedGrossPay, revenue } = suggestion;
+      if (suggestedGrossPay === payroll.grossPay) return setNotice("Commission is already up to date.");
+      if (!confirm(
+        `${payroll.employee.name} has brought in ${revenue.toLocaleString()} RWF this month, after discounts.\n\n` +
+        `Change gross pay from ${payroll.grossPay.toLocaleString()} to ${suggestedGrossPay.toLocaleString()} RWF?`
+      )) return;
+      await initPayroll({ ...period, grossPay: suggestedGrossPay });
+      onUpdated();
+    } catch (err: unknown) {
+      setError(
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+        ?? "Failed to update commission."
+      );
+    } finally { setUpdating(false); }
   };
 
   const handleFinalize = async (status: "PAID" | "CLOSED") => {
@@ -158,6 +186,11 @@ export default function ItemPayroll({ payroll, canManage, onUpdated }: Props) {
                 </button>
               </div>
               <div className="payroll-finalize-row">
+                {payType !== "FIXED" && (
+                  <button className="btn-ghost" onClick={handleUpdateCommission} disabled={updating}>
+                    {updating ? "Checking..." : "Update commission"}
+                  </button>
+                )}
                 <button className="btn-ghost" onClick={() => handleFinalize("CLOSED")} disabled={finalizing}>
                   Mark Closed
                 </button>
@@ -174,6 +207,9 @@ export default function ItemPayroll({ payroll, canManage, onUpdated }: Props) {
             </p>
           )}
 
+          {notice && (
+            <p role="status" style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-muted)" }}>{notice}</p>
+          )}
           {error && <p className="field-error" style={{ marginTop: "var(--space-2)" }}>{error}</p>}
         </div>
       )}

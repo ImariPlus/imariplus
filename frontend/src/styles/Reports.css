@@ -180,3 +180,12 @@
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
+
+.report-warning {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  background: var(--color-warning-light);
+  border-left: 3px solid var(--color-warning);
+}

@@ -1,13 +1,13 @@
 .transaction-container {
   display: flex;
-  justify-content: center;
+  flex-wrap: wrap;
   align-items: flex-start;
+  gap: var(--space-8);
   padding: 2rem;
-  height: 100%;
 }
 
 .transaction-form {
-  width: 100%;
+  flex: 1 1 260px;
   max-width: 520px;
 
   background: var(--color-surface);
@@ -36,6 +36,63 @@
   font-weight: 500;
   color: var(--color-success);
   background: var(--color-success-light);
+}
+
+.transaction-list {
+  flex: 2 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.transaction-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.transaction-list__header h3 {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.transaction-list__header input {
+  flex: 0 1 240px;
+}
+
+.transaction-edit {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.transaction-edit__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.transaction-edit__fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.transaction-edit__fields input,
+.transaction-edit__fields select {
+  font-size: var(--font-size-base);
+}
+
+/* Narrow list: details on the first line, amount and buttons below. */
+@container (max-width: 520px) {
+  .transaction-list .expense-item-main {
+    flex-basis: 100%;
+  }
 }
 
 /* Submit */

@@ -59,6 +59,21 @@
   color: var(--color-text-primary);
 }
 
+.cs-item__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cs-item__pay {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.cs-item--editing .form-group {
+  margin-bottom: 0;
+}
+
 .cs-item__inactive-tag {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);

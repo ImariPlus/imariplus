@@ -4,7 +4,12 @@ import { getClinicalStaff, type ClinicalStaff } from "../../api/clinicalStaff";
 
 const ROLES = Object.entries(EMPLOYEE_ROLE_LABELS) as [EmployeeRole, string][];
 
-export default function FormEmployee({ onSuccess }: { onSuccess?: () => void }) {
+interface Props {
+  refreshTrigger: number; // changes when links may have changed
+  onSuccess?: () => void;
+}
+
+export default function FormEmployee({ refreshTrigger, onSuccess }: Props) {
   const [name, setName] = useState("");
   const [role, setRole] = useState<EmployeeRole>("RECEPTIONIST");
   const [department, setDepartment] = useState("");
@@ -17,7 +22,7 @@ export default function FormEmployee({ onSuccess }: { onSuccess?: () => void }) 
     getClinicalStaff()
       .then((data) => setClinicians(data.filter((c) => c.active && !c.employeeId)))
       .catch((err) => console.error(err));
-  }, []);
+  }, [refreshTrigger]);
 
   // Picking a clinician fills in what we already know about them.
   const handleClinicianChange = (id: string) => {

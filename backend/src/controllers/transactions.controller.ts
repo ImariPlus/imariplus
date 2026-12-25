@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { PrismaClient, TimelineType, TimelineAction, ReferenceType } from "@prisma/client";
+import { PaymentMethod, PrismaClient, TimelineType, TimelineAction, ReferenceType } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -7,6 +7,25 @@ interface JwtAuth {
   id: string;
   role: "ADMIN" | "FINANCE" | "USER";
 }
+
+const transactionError = (t: {
+  clientName: unknown;
+  amount: unknown;
+  discount: unknown;
+  paymentMethod: unknown;
+}) => {
+  if (typeof t.clientName !== "string" || !t.clientName.trim()) return "Client name is required";
+  if (typeof t.amount !== "number" || !Number.isFinite(t.amount) || t.amount <= 0) {
+    return "Amount must be more than 0";
+  }
+  if (typeof t.discount !== "number" || !(t.discount >= 0 && t.discount <= t.amount)) {
+    return "Discount must be between 0 and the amount";
+  }
+  if (!Object.values(PaymentMethod).includes(t.paymentMethod as PaymentMethod)) {
+    return "Select a payment method";
+  }
+  return null;
+};
 
 // GET /transactions
 export const getTransactions = async (
@@ -37,6 +56,9 @@ export const createTransaction = async (
 ) => {
   try {
     const { clientName, amount, paymentMethod, physicianId, notes, discount } = req.body;
+
+    const invalid = transactionError({ clientName, amount, discount: discount ?? 0, paymentMethod });
+    if (invalid) return res.status(400).json({ message: invalid });
 
     const result = await prisma.$transaction(async (tx) => {
       const transaction = await tx.transaction.create({
@@ -86,12 +108,49 @@ export const updateTransaction = async (
 ) => {
   try {
     const { id } = req.params;
-    const { clientName, amount, paymentMethod, notes } = req.body;
+    const existing = await prisma.transaction.findUnique({
+      where: { id },
+      include: { physician: { select: { name: true } } },
+    });
+    if (!existing) return res.status(404).json({ message: "Transaction not found" });
+
+    const before = {
+      clientName: existing.clientName,
+      amount: existing.amount,
+      discount: existing.discount ?? 0,
+      paymentMethod: existing.paymentMethod,
+      notes: existing.notes ?? "",
+    };
+    const after: typeof before = {
+      clientName: req.body.clientName ?? before.clientName,
+      amount: req.body.amount ?? before.amount,
+      discount: req.body.discount ?? before.discount,
+      paymentMethod: req.body.paymentMethod ?? before.paymentMethod,
+      notes: req.body.notes ?? before.notes,
+    };
+    const invalid = transactionError(after);
+    if (invalid) return res.status(400).json({ message: invalid });
+    after.clientName = after.clientName.trim();
+
+    const physicianId: string = req.body.physicianId ?? existing.physicianId;
+    const physician = await prisma.physician.findUnique({ where: { id: physicianId } });
+    if (!physician) return res.status(400).json({ message: "Clinician not found" });
+
+    // Keep the old and new values, so the timeline shows what was corrected.
+    const changes: { field: string; from: string | number; to: string | number }[] = (
+      Object.keys(before) as (keyof typeof before)[]
+    )
+      .filter((field) => before[field] !== after[field])
+      .map((field) => ({ field, from: before[field], to: after[field] }));
+    if (physicianId !== existing.physicianId) {
+      changes.push({ field: "physician", from: existing.physician.name, to: physician.name });
+    }
+    if (changes.length === 0) return res.json(existing);
 
     const result = await prisma.$transaction(async (tx) => {
       const updated = await tx.transaction.update({
         where: { id },
-        data: { clientName, amount, paymentMethod, notes },
+        data: { ...after, notes: after.notes || null, physicianId },
       });
 
       await tx.timelineEntry.create({
@@ -101,12 +160,7 @@ export const updateTransaction = async (
           performedById: req.auth!.id,
           referenceId: id,
           referenceType: ReferenceType.TRANSACTION,
-          metadata: {
-            clientName,
-            amount,
-            paymentMethod,
-            notes,
-          },
+          metadata: { ...after, physicianName: physician.name, changes },
         },
       });
 
@@ -127,6 +181,11 @@ export const deleteTransaction = async (
 ) => {
   try {
     const { id } = req.params;
+    const existing = await prisma.transaction.findUnique({
+      where: { id },
+      include: { physician: { select: { name: true } } },
+    });
+    if (!existing) return res.status(404).json({ message: "Transaction not found" });
 
     await prisma.$transaction(async (tx) => {
       await tx.timelineEntry.create({
@@ -136,6 +195,13 @@ export const deleteTransaction = async (
           performedById: req.auth!.id,
           referenceId: id,
           referenceType: ReferenceType.TRANSACTION,
+          metadata: {
+            clientName: existing.clientName,
+            amount: existing.amount,
+            discount: existing.discount ?? 0,
+            paymentMethod: existing.paymentMethod,
+            physicianName: existing.physician.name,
+          },
         },
       });
 

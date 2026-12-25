@@ -93,8 +93,9 @@ export const syncPayrollAdvances = async (
 
 /**
  * How much revenue a physician personally brought in for a given month,
- * based on the transactions attributed to them. Uses gross transaction
- * amount, matching how "revenue by clinician" is computed in reports.
+ * based on the transactions attributed to them. Discounts are taken off, so
+ * commission is paid on what the clinic actually received. This matches
+ * "revenue by clinician" in reports.
  */
 export const calculatePhysicianRevenue = async (
   physicianId: string,
@@ -104,14 +105,14 @@ export const calculatePhysicianRevenue = async (
   const { start, end } = getMonthRange(month, year);
 
   const result = await prisma.transaction.aggregate({
-    _sum: { amount: true },
+    _sum: { amount: true, discount: true },
     where: {
       physicianId,
       createdAt: { gte: start, lte: end },
     },
   });
 
-  return result._sum.amount ?? 0;
+  return (result._sum.amount ?? 0) - (result._sum.discount ?? 0);
 };
 
 /**
@@ -139,7 +140,7 @@ export const suggestGrossPay = async (
   if (!physician || physician.payType === "FIXED") return null;
 
   const revenue = await calculatePhysicianRevenue(physician.id, month, year);
-  const commission = revenue * physician.commissionRate;
+  const commission = Math.round(revenue * physician.commissionRate); // whole francs
 
   const suggestedGrossPay =
     physician.payType === "BASE_PLUS_COMMISSION" ? physician.basePay + commission : commission;

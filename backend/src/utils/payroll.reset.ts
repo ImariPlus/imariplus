@@ -25,6 +25,7 @@ async function resolveGrossPay(employeeId: string, month: number, year: number, 
  * Reset payrolls for a new month based on last month's payrolls.
  * - Fixed-pay staff: carries forward last month's grossPay.
  * - Commission-based physicians: recalculated against this month's revenue.
+ * - Skips employees who have been removed.
  * - Recalculates advances and remaining amounts, resets savedAmount to 0.
  */
 export const resetMonthlyPayrolls = async () => {
@@ -36,7 +37,7 @@ export const resetMonthlyPayrolls = async () => {
   const lastMonthYear = month === 1 ? year - 1 : year;
 
   const lastMonthPayrolls = await prisma.staffPayroll.findMany({
-    where: { month: lastMonth, year: lastMonthYear },
+    where: { month: lastMonth, year: lastMonthYear, employee: { active: true } },
   });
 
   for (const payroll of lastMonthPayrolls) {

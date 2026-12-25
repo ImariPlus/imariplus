@@ -29,8 +29,9 @@ export interface Employee {
   physician?: { id: string; name: string } | null;
 }
 
-export const getEmployees = async () => {
-  const res = await api.get("/api/employees");
+// Pass false for the employees who were removed.
+export const getEmployees = async (active = true) => {
+  const res = await api.get("/api/employees", { params: active ? undefined : { active: false } });
   return Array.isArray(res.data) ? (res.data as Employee[]) : [];
 };
 
@@ -41,5 +42,19 @@ export const createEmployee = async (data: {
   physicianId?: string;
 }) => {
   const res = await api.post("/api/employees", data);
+  return res.data as Employee;
+};
+
+export const updateEmployee = async (
+  id: string,
+  data: {
+    name?: string;
+    roles?: EmployeeRole;
+    department?: string;
+    physicianId?: string | null; // null removes the link
+    active?: boolean; // false removes the employee but keeps their history
+  }
+) => {
+  const res = await api.put(`/api/employees/${id}`, data);
   return res.data as Employee;
 };

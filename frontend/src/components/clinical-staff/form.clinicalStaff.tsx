@@ -1,11 +1,15 @@
 import { useState } from "react";
-import { createClinicalStaff, type ClinicalRole, CLINICAL_ROLE_LABELS } from "../../api/clinicalStaff";
+import {
+  createClinicalStaff, toPayForm, fromPayForm, type ClinicalRole, CLINICAL_ROLE_LABELS,
+} from "../../api/clinicalStaff";
+import PayFields from "./fields.pay";
 
 const ROLES = Object.entries(CLINICAL_ROLE_LABELS) as [ClinicalRole, string][];
 
 export default function FormClinicalStaff({ onSuccess }: { onSuccess?: () => void }) {
   const [name, setName] = useState("");
   const [role, setRole] = useState<ClinicalRole>("DOCTOR");
+  const [pay, setPay] = useState(toPayForm());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -15,8 +19,8 @@ export default function FormClinicalStaff({ onSuccess }: { onSuccess?: () => voi
     if (!name.trim()) return setError("Name is required.");
     setLoading(true);
     try {
-      await createClinicalStaff({ name: name.trim(), role });
-      setName(""); setRole("DOCTOR");
+      await createClinicalStaff({ name: name.trim(), role, ...fromPayForm(pay) });
+      setName(""); setRole("DOCTOR"); setPay(toPayForm());
       onSuccess?.();
     } catch (err: unknown) {
       setError(
@@ -50,6 +54,8 @@ export default function FormClinicalStaff({ onSuccess }: { onSuccess?: () => voi
           ))}
         </select>
       </div>
+
+      <PayFields value={pay} onChange={setPay} />
 
       {error && <p className="field-error" style={{ marginBottom: "var(--space-3)" }}>{error}</p>}
 

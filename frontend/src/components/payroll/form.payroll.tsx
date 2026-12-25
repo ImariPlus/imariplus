@@ -6,6 +6,7 @@ import {
   type PayrollPreview,
 } from "../../api/payroll";
 import api from "../../api";
+import type { PayType } from "../../api/clinicalStaff";
 
 interface Employee {
   id: string;
@@ -13,7 +14,7 @@ interface Employee {
   roles: string;
   department: string | null;
   physician?: {
-    payType?: "FIXED" | "COMMISSION";
+    payType?: PayType;
     commissionRate?: number | null;
     basePay?: number | null;
   } | null;
@@ -111,7 +112,7 @@ export default function FormPayroll({
 
         const basePay = selected?.physician?.basePay;
 
-        if (basePay != null) {
+        if (basePay) {
           setGrossPay(basePay);
         } else {
           setGrossPay("");
@@ -304,7 +305,7 @@ export default function FormPayroll({
               {preview.suggestion.revenue.toLocaleString()} RWF
             </strong>
             {" "}
-            in recorded revenue this month.
+            brought in this month, after discounts.
           </p>
 
           <small>You can change this amount if needed.</small>
@@ -318,7 +319,7 @@ export default function FormPayroll({
           </span>
 
           <strong>
-            {selectedEmployee?.physician?.basePay != null
+            {selectedEmployee?.physician?.basePay
               ? `${selectedEmployee.physician.basePay.toLocaleString()} RWF`
               : "Enter their monthly pay"}
           </strong>

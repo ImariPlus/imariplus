@@ -1,4 +1,5 @@
 import api from "./index";
+import type { PayType } from "./clinicalStaff";
 
 export type PayrollStatus = "PENDING" | "PAID" | "CLOSED";
 
@@ -12,7 +13,7 @@ export interface PayrollEmployee {
     name: string;
     role: string;
     active: boolean;
-    payType?: "FIXED" | "COMMISSION";
+    payType?: PayType;
     commissionRate?: number | null;
     basePay?: number | null;
   } | null;
@@ -47,7 +48,7 @@ export interface StaffPayroll {
 
 export interface PayrollPreview {
   employeeId: string;
-  payType: "FIXED" | "COMMISSION";
+  payType: PayType;
   suggestion: {
     suggestedGrossPay: number;
     revenue: number;

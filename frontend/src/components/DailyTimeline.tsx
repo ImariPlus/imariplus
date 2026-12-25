@@ -22,6 +22,25 @@ const LABELS: Record<TimelineEntry["type"], string> = {
   NOTE: "Note",
 };
 
+const TRANSACTION_VERBS: Record<string, string> = {
+  UPDATED: "Corrected payment",
+  DELETED: "Deleted payment",
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  clientName: "Client",
+  amount: "Amount",
+  discount: "Discount",
+  paymentMethod: "Payment method",
+  notes: "Notes",
+  physician: "Physician",
+};
+
+interface Change { field: string; from: string | number; to: string | number; }
+
+const showValue = (v: string | number) =>
+  typeof v === "number" ? `${v.toLocaleString()} RWF` : v || "—";
+
 const DailyTimeline: React.FC = () => {
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,7 +95,7 @@ const DailyTimeline: React.FC = () => {
     const m = entry.metadata ?? {};
     switch (entry.type) {
       case "TRANSACTION":
-        return <>Received payment{m.clientName && <> from <strong>{String(m.clientName)}</strong></>}{typeof m.amount === "number" && <> — <strong>{Number(m.amount).toLocaleString()} RWF</strong></>}</>;
+        return <>{TRANSACTION_VERBS[entry.action ?? ""] ?? "Received payment"}{m.clientName && <> from <strong>{String(m.clientName)}</strong></>}{typeof m.amount === "number" && <> — <strong>{Number(m.amount).toLocaleString()} RWF</strong></>}</>;
       case "EXPENSE":
         return <>Expense recorded{m.title && <>: <strong>{String(m.title)}</strong></>}{typeof m.amount === "number" && <> — <strong>{Number(m.amount).toLocaleString()} RWF</strong></>}</>;
       case "PAYROLL":
@@ -99,6 +118,12 @@ const DailyTimeline: React.FC = () => {
             <div className="detail-row"><span>Payment method</span><strong>{String(m.paymentMethod ?? "—")}</strong></div>
             <div className="detail-row"><span>Discount</span><strong>{typeof m.discount === "number" ? `${Number(m.discount).toLocaleString()} RWF` : "0 RWF"}</strong></div>
             {m.physicianName && <div className="detail-row"><span>Physician</span><strong>{String(m.physicianName)}</strong></div>}
+            {Array.isArray(m.changes) && (m.changes as Change[]).map((c) => (
+              <div key={c.field} className="detail-row">
+                <span>{FIELD_LABELS[c.field] ?? c.field} changed</span>
+                <strong>{showValue(c.from)} → {showValue(c.to)}</strong>
+              </div>
+            ))}
           </>
         );
       case "EXPENSE":

@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Pencil, Trash2, Lock, LockOpen } from "lucide-react";
 import {
   type ClinicalStaff, updateClinicalStaff, deleteClinicalStaff,
+  toPayForm, fromPayForm, describePay,
   type ClinicalRole, CLINICAL_ROLE_LABELS, CLINICAL_ROLE_COLORS,
 } from "../../api/clinicalStaff";
+import PayFields from "./fields.pay";
 
 const ROLES = Object.entries(CLINICAL_ROLE_LABELS) as unknown as [ClinicalRole, string][];
 
@@ -18,6 +20,7 @@ export default function ItemClinicalStaff({ staff, onUpdated, onDeleted, canEdit
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(staff.name);
   const [role, setRole] = useState<ClinicalRole>(staff.role);
+  const [pay, setPay] = useState(toPayForm(staff));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,7 +30,7 @@ export default function ItemClinicalStaff({ staff, onUpdated, onDeleted, canEdit
     e.preventDefault();
     setError(""); setLoading(true);
     try {
-      await updateClinicalStaff(staff.id, { name, role });
+      await updateClinicalStaff(staff.id, { name, role, ...fromPayForm(pay) });
       setEditing(false); onUpdated();
     } catch (err: unknown) {
       setError(
@@ -76,6 +79,7 @@ export default function ItemClinicalStaff({ staff, onUpdated, onDeleted, canEdit
             {ROLES.map(([val, label]) => <option key={val} value={val}>{label}</option>)}
           </select>
         </div>
+        <PayFields value={pay} onChange={setPay} />
         {error && <p className="field-error">{error}</p>}
         <div className="cs-item__actions">
           <button type="submit" className="btn-primary" disabled={loading}>{loading ? "Saving..." : "Save"}</button>
@@ -91,7 +95,10 @@ export default function ItemClinicalStaff({ staff, onUpdated, onDeleted, canEdit
         {staff.name.charAt(0).toUpperCase()}
       </div>
       <div className="cs-item__info">
-        <span className="cs-item__name">{staff.name}</span>
+        <div className="cs-item__text">
+          <span className="cs-item__name">{staff.name}</span>
+          <span className="cs-item__pay">{describePay(staff)}</span>
+        </div>
         {!staff.active && <span className="cs-item__inactive-tag">Inactive</span>}
       </div>
       <span className="badge" style={{ color, borderColor: color }}>

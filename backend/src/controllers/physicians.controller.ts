@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
+import { PayType, PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -7,6 +7,20 @@ const prisma = new PrismaClient();
 const PUBLIC_FIELDS = { id: true, name: true, role: true, active: true } as const;
 const visibleFields = (req: Request) =>
   req.auth?.role === "USER" ? PUBLIC_FIELDS : undefined;
+
+// commissionRate is a fraction: 0.3 means 30%.
+const payError = (pay: { payType: unknown; commissionRate: unknown; basePay: unknown }) => {
+  const { payType, commissionRate, basePay } = pay;
+  if (!Object.values(PayType).includes(payType as PayType)) return "Invalid pay type";
+  if (typeof commissionRate !== "number" || !(commissionRate >= 0 && commissionRate <= 1)) {
+    return "Commission must be between 0% and 100%";
+  }
+  if (typeof basePay !== "number" || !Number.isFinite(basePay) || basePay < 0) {
+    return "Pay can't be negative";
+  }
+  if (payType !== PayType.FIXED && commissionRate === 0) return "Enter a commission percentage";
+  return null;
+};
 
 // GET /physicians
 export const getPhysicians = async (req: Request, res: Response) => {
@@ -29,6 +43,12 @@ export const getPhysician = async (req: Request, res: Response) => {
 export const createPhysician = async (req: Request, res: Response) => {
   const { name, role, payType, commissionRate, basePay } = req.body;
   if (!name?.trim()) return res.status(400).json({ message: "Name is required" });
+  const invalid = payError({
+    payType: payType ?? "FIXED",
+    commissionRate: commissionRate ?? 0,
+    basePay: basePay ?? 0,
+  });
+  if (invalid) return res.status(400).json({ message: invalid });
   try {
     const doc = await prisma.physician.create({
       data: {
@@ -49,6 +69,17 @@ export const createPhysician = async (req: Request, res: Response) => {
 export const updatePhysician = async (req: Request, res: Response) => {
   const { id } = req.params;
   const { name, role, active, payType, commissionRate, basePay } = req.body;
+  const existing = await prisma.physician.findUnique({ where: { id } });
+  if (!existing) return res.status(404).json({ message: "Not found" });
+
+  if (payType !== undefined || commissionRate !== undefined || basePay !== undefined) {
+    const invalid = payError({
+      payType: payType ?? existing.payType,
+      commissionRate: commissionRate ?? existing.commissionRate,
+      basePay: basePay ?? existing.basePay,
+    });
+    if (invalid) return res.status(400).json({ message: invalid });
+  }
   try {
     const doc = await prisma.physician.update({
       where: { id },
@@ -118,7 +149,7 @@ export const getPhysicianPayrollReview = async (req: Request, res: Response) => 
   if (!physician) return res.status(404).json({ message: "Not found" });
 
   const transactions = await prisma.transaction.findMany({ where: { physicianId: id } });
-  const revenue = transactions.reduce((s, t) => s + t.amount, 0);
+  const revenue = transactions.reduce((s, t) => s + t.amount - (t.discount ?? 0), 0);
 
   let payable = 0;
   if (physician.payType === "COMMISSION_ONLY") {
@@ -168,7 +199,7 @@ export const getPhysicianPayrollSummary = async (req: Request, res: Response) =>
   });
 
   const summary = physicians.map((p) => {
-    const revenue = p.transactions.reduce((s, t) => s + t.amount, 0);
+    const revenue = p.transactions.reduce((s, t) => s + t.amount - (t.discount ?? 0), 0);
     let payable = 0;
     if (p.payType === "COMMISSION_ONLY") {
       payable = revenue * p.commissionRate;

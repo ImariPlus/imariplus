@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { formatMoney } from "../utils/format";
+import ListTransactions from "./transactions/list.transactions";
 import "../styles/Transaction.css";
 
 /* =========================
@@ -30,6 +31,7 @@ const NewTransaction: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const [formData, setFormData] = useState<TransactionFormData>({
     clientName: "",
@@ -112,10 +114,12 @@ const NewTransaction: React.FC = () => {
       });
 
       if (!response.ok) {
-        const text = await response.text();
-        throw new Error(text);
+        const data = await response.json().catch(() => null);
+        setError(data?.message ?? "Failed to save transaction");
+        return;
       }
 
+      setRefreshTrigger((prev) => prev + 1);
       setSuccess(`Saved: ${formatMoney(formData.amount - formData.discount)} from ${formData.clientName}`);
       setFormData({
         clientName: "",
@@ -234,6 +238,8 @@ const NewTransaction: React.FC = () => {
           </button>
         </form>
       </div>
+
+      <ListTransactions physicians={physicians} refreshTrigger={refreshTrigger} />
     </div>
   );
 };

@@ -37,7 +37,7 @@ REVENUE:
 - Net revenue: ${data.revenue.net.toLocaleString()} RWF
 - Total patient transactions: ${data.revenue.transactionCount}
 
-Revenue by clinician:
+Revenue by clinician (after discounts):
 ${clinicianLines || "  - No data"}
 
 EXPENSES:
@@ -47,10 +47,15 @@ ${expenseLines || "  - No expenses recorded"}
 PAYROLL:
 - Total gross payroll: ${data.payroll.total.toLocaleString()} RWF
 - Staff advances taken: ${data.payroll.advances.toLocaleString()} RWF
+- Payroll after advances: ${data.payroll.afterAdvances.toLocaleString()} RWF (advances are already included in total expenses)
 - Number of staff on payroll: ${data.payroll.count}
 
-NET POSITION (Revenue - Expenses - Payroll): ${data.netPosition.toLocaleString()} RWF
-
+NET POSITION (Net revenue - Expenses - Payroll after advances): ${data.netPosition.toLocaleString()} RWF
+${
+  data.expenses.byCategory.SALARY && data.payroll.count > 0
+    ? "\nNOTE: Some salaries were recorded as expenses in a month that also has payroll, so they may be counted twice.\n"
+    : ""
+}
 Please provide specific, actionable insights based on this data.`;
 }
 

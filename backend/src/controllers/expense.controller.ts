@@ -31,6 +31,10 @@ const syncPayrollForExpense = async (
   );
 };
 
+// Advances can only be given to people who still work here.
+const canReceiveAdvance = async (employeeId: string) =>
+  !!(await prisma.employee.findFirst({ where: { id: employeeId, active: true } }));
+
 // GET /expenses
 export const getExpenses = async (req: Request, res: Response) => {
   const { from, to } = req.query;
@@ -79,6 +83,10 @@ export const createExpense = async (
   }
 
   try {
+    if (category === ExpenseCategory.ADVANCE && !(await canReceiveAdvance(employeeId))) {
+      return res.status(400).json({ message: "Choose a current employee for this advance" });
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const expense = await tx.expense.create({
         data: {
@@ -143,6 +151,11 @@ export const updateExpense = async (
       const isAdvance = (category ?? existing.category) === ExpenseCategory.ADVANCE;
       const nextEmployeeId = isAdvance ? employeeId || existing.employeeId : null;
       if (isAdvance && !nextEmployeeId) throw new Error("EMPLOYEE_REQUIRED");
+      // An old advance can stay with someone who has since left.
+      if (nextEmployeeId && nextEmployeeId !== existing.employeeId) {
+        const employee = await tx.employee.findFirst({ where: { id: nextEmployeeId, active: true } });
+        if (!employee) throw new Error("EMPLOYEE_NOT_ACTIVE");
+      }
 
       const updated = await tx.expense.update({
         where: { id },
@@ -181,6 +194,9 @@ export const updateExpense = async (
     }
     if (err.message === "INVALID_CATEGORY") {
       return res.status(400).json({ message: "Invalid expense category" });
+    }
+    if (err.message === "EMPLOYEE_NOT_ACTIVE") {
+      return res.status(400).json({ message: "Choose a current employee for this advance" });
     }
     if (err.message === "EMPLOYEE_REQUIRED") {
       return res.status(400).json({ message: "employeeId is required for staff advances" });

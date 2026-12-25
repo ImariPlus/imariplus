@@ -95,7 +95,7 @@ export default function ItemExpense({ expense, onUpdated, onDeleted, canEdit }: 
           <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
             {CATEGORIES.map(([val, label]) => <option key={val} value={val}>{label}</option>)}
           </select>
-          {category === "ADVANCE" && <SelectEmployee value={employeeId} onChange={setEmployeeId} />}
+          {category === "ADVANCE" && <SelectEmployee value={employeeId} current={expense.employee} onChange={setEmployeeId} />}
           <input type="text" placeholder="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         {error && <p className="field-error">{error}</p>}

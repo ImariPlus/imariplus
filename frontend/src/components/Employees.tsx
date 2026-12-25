@@ -1,20 +1,24 @@
 import { useEffect, useState } from "react";
-import { getEmployees, EMPLOYEE_ROLE_LABELS, type Employee } from "../api/employees";
+import { getEmployees, type Employee } from "../api/employees";
 import FormEmployee from "./employees/form.employees";
+import ItemEmployee from "./employees/item.employees";
 import "../styles/users.css";
 
 export default function Employees() {
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [removed, setRemoved] = useState<Employee[]>([]);
+  const [showRemoved, setShowRemoved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     let mounted = true;
-    getEmployees()
-      .then((data) => {
+    Promise.all([getEmployees(), getEmployees(false)])
+      .then(([current, past]) => {
         if (!mounted) return;
-        setEmployees(data);
+        setEmployees(current);
+        setRemoved(past);
         setError("");
       })
       .catch((err) => {
@@ -25,6 +29,8 @@ export default function Employees() {
     return () => { mounted = false; };
   }, [refreshTrigger]);
 
+  const refresh = () => setRefreshTrigger((p) => p + 1);
+
   return (
     <div className="page">
       <div className="page-header">
@@ -34,7 +40,7 @@ export default function Employees() {
 
       <div className="split-layout">
         <aside>
-          <FormEmployee onSuccess={() => setRefreshTrigger((p) => p + 1)} />
+          <FormEmployee refreshTrigger={refreshTrigger} onSuccess={refresh} />
         </aside>
         <main style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
           {error ? (
@@ -45,19 +51,24 @@ export default function Employees() {
             <p className="empty-state">No employees yet. Add the first one to start payroll.</p>
           ) : (
             employees.map((e) => (
-              <div key={e.id} className="user-item">
-                <div className="user-item__avatar" style={{ background: "var(--color-primary)" }}>
-                  {e.name.charAt(0).toUpperCase()}
-                </div>
-                <div className="user-item__info">
-                  <span className="user-item__name">{e.name}</span>
-                  <span className="user-item__email">
-                    {[e.department, e.physician && `Linked to ${e.physician.name}`].filter(Boolean).join(" · ")}
-                  </span>
-                </div>
-                <span className="badge">{EMPLOYEE_ROLE_LABELS[e.roles]}</span>
-              </div>
+              <ItemEmployee key={e.id} employee={e} onUpdated={refresh} />
             ))
+          )}
+
+          {removed.length > 0 && (
+            <>
+              <button
+                className="btn-ghost"
+                style={{ alignSelf: "flex-start" }}
+                aria-expanded={showRemoved}
+                onClick={() => setShowRemoved((p) => !p)}
+              >
+                {showRemoved ? "Hide" : "Show"} removed employees ({removed.length})
+              </button>
+              {showRemoved && removed.map((e) => (
+                <ItemEmployee key={e.id} employee={e} removed onUpdated={refresh} />
+              ))}
+            </>
           )}
         </main>
       </div>
