@@ -7,7 +7,8 @@ import {
     listPayrolls,
     previewPayroll,
     savingsPlan,
-    saveAll } from "../controllers/payroll.controller";
+    saveAll,
+    takeBack } from "../controllers/payroll.controller";
 import { authenticate } from "../middlewares/auth.middleware";
 import { allowRoles } from "../middlewares/role.middleware";
 
@@ -21,6 +22,8 @@ router.get("/preview", allowRoles("ADMIN", "FINANCE"), previewPayroll);
 router.get("/savings-plan", allowRoles("ADMIN", "FINANCE"), savingsPlan);
 // Put one amount aside across everyone's salaries
 router.post("/save-for-everyone", allowRoles("ADMIN", "FINANCE"), saveAll);
+// Take money back out of savings, to fix a mistake or cover an emergency
+router.post("/take-back", allowRoles("ADMIN", "FINANCE"), takeBack);
 // Only Admin and Finance can initialize payroll
 router.post("/init", allowRoles("ADMIN", "FINANCE"), initPayroll);
 // Admin & Finance can update daily saved amount

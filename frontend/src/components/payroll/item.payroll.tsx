@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type StaffPayroll, addDailySave, finalizePayroll, initPayroll, previewPayroll } from "../../api/payroll";
 import { askToConfirm } from "../../utils/popup";
+import TakeBack from "./take.back";
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: "var(--color-warning)",
@@ -217,6 +218,13 @@ export default function ItemPayroll({ payroll, leftToday = 0, canManage, onUpdat
                 <button className="btn-ghost" style={{ alignSelf: "flex-start" }} onClick={() => setSaveAmount(leftToday)}>
                   Use today's amount ({leftToday.toLocaleString()} RWF)
                 </button>
+              )}
+              {payroll.savedAmount > 0 && (
+                <TakeBack
+                  available={payroll.savedAmount}
+                  employee={{ employeeId: payroll.employeeId, month: payroll.month, year: payroll.year }}
+                  onDone={onUpdated}
+                />
               )}
               <div className="payroll-finalize-row">
                 {payType !== "FIXED" && (

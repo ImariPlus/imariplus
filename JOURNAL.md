@@ -55,6 +55,8 @@ I hadn't committed anything since August, and I didn't remember much of the proj
 
 **Saving for everyone:** one amount is shared across all unpaid salaries, in proportion to what each person needs today. If there is only part of the money, everyone still gets a share.
 
+**Fixing mistakes:** money can be taken back out, but only with a reason. The original saving stays in the timeline, so nothing is quietly erased. The reasons might also show why salary money runs out.
+
 **Its limit:** saving only fixes a timing problem. If the clinic doesn't have enough left after expenses, the app warns that salaries may fall short.
 
 **Help I had:** Claude wrote the code.

@@ -52,6 +52,7 @@ export interface SavingsPlan {
   savedToday: number;
   leftToday: number;
   stillNeeded: number;
+  savedThisMonth: number;
   startedCount: number;
   withoutPayroll: number;
   receivedToday: number;
@@ -67,6 +68,18 @@ export const getSavingsPlan = async () => {
 export const saveForEveryone = async (amount: number) => {
   const res = await api.post("/api/payroll/save-for-everyone", { amount });
   return res.data as { saved: number; employees: number };
+};
+
+/** Without an employee, the money comes out of everyone's savings for this month. */
+export const takeBackSavings = async (data: {
+  amount: number;
+  reason: string;
+  employeeId?: string;
+  month?: number;
+  year?: number;
+}) => {
+  const res = await api.post("/api/payroll/take-back", data);
+  return res.data as { takenBack: number };
 };
 
 export interface PayrollPreview {

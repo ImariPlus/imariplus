@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { saveForEveryone, type SavingsPlan } from "../../api/payroll";
 import { askToConfirm } from "../../utils/popup";
+import TakeBack from "./take.back";
 import "../../styles/Savings.css";
 
 const rwf = (n: number) => `${Math.round(n).toLocaleString()} RWF`;
@@ -22,7 +23,7 @@ function SaveForEveryone({ plan, onSaved }: Props) {
     const people = startedCount === 1 ? "1 salary" : `${startedCount} salaries`;
     const confirmed = await askToConfirm({
       title: `Put aside ${rwf(Number(amount))}?`,
-      message: `It will be shared across ${people}. Check the amount, because this can't be undone here.`,
+      message: `It will be shared across ${people}. If something goes wrong, you can take money back out later.`,
       confirmLabel: "Save",
     });
     if (!confirmed) return;
@@ -128,6 +129,8 @@ export default function SavingsToday({ plan, onSaved }: Props) {
 
       {/* The key starts the form afresh with the new amount after each save. */}
       {!covered && <SaveForEveryone key={stillNeeded} plan={plan} onSaved={onSaved} />}
+
+      {plan.savedThisMonth > 0 && <TakeBack available={plan.savedThisMonth} onDone={onSaved} />}
 
       {!onPayrollPage && <Link to="/payroll" className="savings-today__link">See each person's savings</Link>}
     </section>

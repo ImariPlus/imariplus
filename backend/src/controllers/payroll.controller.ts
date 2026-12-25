@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { PrismaClient, PayrollStatus } from "@prisma/client";
-import { getSavingsPlan, recordSaving, saveForEveryone } from "../services/savings.service";
+import { getSavingsPlan, recordSaving, saveForEveryone, takeBackSavings } from "../services/savings.service";
 import {
   calculatePayrollFigures,
   calculateMonthlyAdvances,
@@ -82,6 +82,42 @@ export const saveAll = async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Save for everyone error:", err);
     res.status(500).json({ message: "Failed to record savings" });
+  }
+};
+
+/**
+ * POST /api/payroll/take-back
+ * Takes money back out of savings, with a reason. Without an employee, it
+ * comes out of everyone's savings for this month.
+ */
+export const takeBack = async (req: Request, res: Response) => {
+  const { employeeId, amount } = req.body;
+  const reason = typeof req.body.reason === "string" ? req.body.reason.trim() : "";
+  if (!Number.isInteger(amount) || amount <= 0) {
+    return res.status(400).json({ message: "Enter a whole amount more than 0" });
+  }
+  if (!reason || reason.length > 200) {
+    return res.status(400).json({ message: "Give a reason, up to 200 characters" });
+  }
+  const now = new Date();
+  const month = employeeId ? req.body.month : now.getMonth() + 1;
+  const year = employeeId ? req.body.year : now.getFullYear();
+  if ((employeeId !== undefined && typeof employeeId !== "string") || !Number.isInteger(month) || !Number.isInteger(year)) {
+    return res.status(400).json({ message: "Missing fields" });
+  }
+  try {
+    const result = await takeBackSavings({ amount, reason, userId: req.auth!.id, month, year, employeeId });
+    if (result.takenBack === 0) {
+      return res.status(400).json({
+        message: result.available > 0
+          ? `Only ${result.available.toLocaleString("en-US")} RWF has been saved`
+          : "There are no savings to take back. Paid and closed salaries can't be changed.",
+      });
+    }
+    res.json(result);
+  } catch (err) {
+    console.error("Take back savings error:", err);
+    res.status(500).json({ message: "Failed to take the money back out" });
   }
 };
 
