@@ -13,6 +13,18 @@ What I decided, why, and what I learned. Newest entries go at the top.
 
 ---
 
+## Why I started Imari+
+
+*In my own words, 25 December 2026:*
+
+> I started Imari+ because I worked at a clinic and it took them a while to pay us every month, and the reason they gave us was that "money ran out". It was a clinic that had actual income coming in every day, like 300k in real cash, and millions in insurance money that would be paid out every month.
+>
+> I know that small clinics in Rwanda have an issue of private insurance companies taking a long while to pay them, and I understand there isn't much the clinics can do about it. But if they can proactively save a chunk of their daily income, it is possible that paying their employees at the end of every month wouldn't be so hard.
+
+**The idea to test:** if a clinic sets aside part of its daily income for salaries, can it pay its staff on time even when insurance pays late?
+
+---
+
 ## Copy this for a new entry
 
 ```markdown
@@ -32,6 +44,20 @@ What I decided, why, and what I learned. Newest entries go at the top.
 I hadn't committed anything since August, and I didn't remember much of the project when I opened it again.
 
 **Help I had:** Claude wrote most of the code in this round. I chose what to work on, made the decisions marked "My decision", and approved the work before it was saved.
+
+### 2026-12-25: The app now says how much to save each day
+
+**My decision:** show the daily amount to put aside for salaries on the dashboard and the payroll page.
+
+**Why:** it's the reason I started Imari+, but the number was calculated in the backend and never shown.
+
+**How it works:** what's still owed at the start of the day, divided by the days left in the month, counting today. Saving during the day counts towards the target.
+
+**Its limit:** saving only fixes a timing problem. If the clinic doesn't have enough left after expenses, the app warns that salaries may fall short.
+
+**Help I had:** Claude wrote the code.
+
+**What I learned:** ✏️
 
 ### 2026-12-25: Imari+ will be my final project
 
@@ -106,7 +132,6 @@ These dates come from my commits. The reasons have to come from me.
 
 ### Questions to answer while I still remember
 
-- Why did I start Imari+? Did I see this problem somewhere? ✏️
 - Who did I picture using it? ✏️
 - Why did I switch the AI insights from Claude to Gemini (9 Aug 2026)? ✏️
 - Why did I change payroll to be based on employees (14 Aug 2026)? ✏️
@@ -117,6 +142,9 @@ These dates come from my commits. The reasons have to come from me.
 
 ## Ideas and open questions
 
+- Save for everyone in one click, instead of one employee at a time
+- Track insurance money: what each company owes, since when, and when it pays. The app only has cash, mobile money and bank payments today
+- How many days late do clinics really pay their staff, and how late does insurance pay them? ✏️
 - Take the test database out of GitHub before any real data goes in
 - Backups
 - Permanent automated tests, starting with the money calculations
